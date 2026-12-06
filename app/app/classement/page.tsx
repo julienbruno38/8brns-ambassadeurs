@@ -3,7 +3,7 @@ import { requireInfluencer } from "@/lib/auth";
 import { LEVEL_LABEL, type Level } from "@/lib/points";
 import { fmt } from "@/lib/format";
 
-const AVATARS = ["#C6F432", "#E3DED3", "#F2C48D", "#B9D7F0"];
+const AVATARS = ["#C6A581", "#E3DED3", "#F2C48D", "#B9D7F0"];
 
 export default async function Classement({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
   const { periode } = await searchParams;

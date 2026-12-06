@@ -1,4 +1,4 @@
-:root { --ink:#111; --bg:#F4F2EE; --card:#fff; --line:#E2DED5; --muted:#555; --accent:#C6F432; --ok:#1B7A3A; --warn:#8A5A00; --bad:#B3261E; }
+:root { --ink:#111; --bg:#F4F2EE; --card:#fff; --line:#E2DED5; --muted:#555; --accent:#C6A581; --ok:#1B7A3A; --warn:#8A5A00; --bad:#B3261E; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.45; }
 h1, h2, h3, .display { font-family: "Space Grotesk", Inter, sans-serif; margin: 0; line-height: 1.15; }
