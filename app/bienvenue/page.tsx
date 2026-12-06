@@ -6,7 +6,7 @@ import CodePicker from "./CodePicker";
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
-  court: "Tape au moins 3 lettres avant le 10.",
+  court: "Ton code doit faire au moins 4 caractères.",
   pris: "Ce code est déjà pris, essaie une variante.",
   shopify: "Le code n'a pas pu être créé sur la boutique. Réessaie dans un instant ou préviens la marque.",
 };
@@ -25,7 +25,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
         <h1 style={{ fontSize: 34 }}>Bravo {first} !</h1>
         <p className="muted">
           Ta candidature est acceptée. Ton bon de bienvenue de {s.welcome_points / s.points_per_euro} € est déjà crédité.
-          Dernière étape : crée ton code promo, il finira par 10. Tes abonnés auront -{s.customer_discount} % avec, et chaque vente te rapporte des points.
+          Dernière étape : choisis ton code promo. Tes abonnés auront -{s.customer_discount} % avec, et chaque vente te rapporte des points.
         </p>
         {erreur && ERRORS[erreur] && <div className="error">{ERRORS[erreur]}</div>}
         <CodePicker discount={s.customer_discount} />

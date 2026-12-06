@@ -6,7 +6,7 @@ export default function CandidatureEnvoyee() {
         <h1>Candidature envoyée</h1>
         <p className="muted">
           Merci ! La marque étudie ta candidature. Si l'aventure commence, tu recevras un e-mail pour accéder à ton espace
-          ambassadeur et créer ton code promo.
+          ambassadeur et ton code promo.
         </p>
       </main>
     </div>
