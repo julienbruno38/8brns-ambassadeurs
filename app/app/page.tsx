@@ -3,6 +3,7 @@ import { requireInfluencer } from "@/lib/auth";
 import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type Level } from "@/lib/points";
 import { fmt, eur, date } from "@/lib/format";
 import Progress from "@/components/Progress";
+import MobileSetup from "@/components/MobileSetup";
 import { submitProof } from "./actions";
 
 const BAR_COLORS = ["#111", "#7BA000", "#D9822B", "#3A6FB0"];
@@ -33,6 +34,8 @@ export default async function Accueil() {
         </div>
         <Link href="/app/profil" className="pill" aria-label="Mon profil">{inf.code}</Link>
       </div>
+
+      <MobileSetup />
 
       <div className="card dark stack">
         <div className="small muted">Points disponibles</div>

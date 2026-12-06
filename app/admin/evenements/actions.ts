@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { evaluateChallenges } from "@/lib/points";
+import { notify } from "@/lib/push";
 
 const v = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
 const num = (f: FormData, k: string) => Number(String(f.get(k) ?? "").replace(",", ".")) || 0;
@@ -32,6 +33,8 @@ export async function decideApplication(form: FormData) {
   const { db } = await requireAdmin();
   const id = String(form.get("id"));
   const decision = String(form.get("decision"));
+  const { data: app } = await db.from("event_applications").select("influencer_id, events(title)").eq("id", id).single();
+  const title = (app as any)?.events?.title ?? "l'événement";
   if (decision === "refuse") {
     await db.from("event_applications").update({ status: "refused" }).eq("id", id);
   } else {
@@ -39,6 +42,7 @@ export async function decideApplication(form: FormData) {
       .from("event_applications")
       .update({ status: "accepted", support: v(form, "support"), support_cost: num(form, "support_cost"), points: Math.round(num(form, "points")) })
       .eq("id", id);
+    if (app) await notify(db, app.influencer_id, { title: "Tu es sélectionné·e !", body: `${title} : ${v(form, "support") ?? ""}`, url: "/app/evenements" });
   }
   revalidatePath("/admin", "layout");
 }
@@ -84,6 +88,7 @@ export async function decideProposal(form: FormData) {
       points: Math.round(num(form, "points")),
     });
     await db.from("event_proposals").update({ status: "accepted", event_id: ev!.id }).eq("id", id);
+    await notify(db, p.influencer_id, { title: "Proposition acceptée !", body: `${p.title} : ${v(form, "support") ?? ""}`, url: "/app/evenements" });
   }
   revalidatePath("/admin", "layout");
 }

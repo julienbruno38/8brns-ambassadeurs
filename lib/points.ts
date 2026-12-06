@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { notify } from "@/lib/push";
 
 export type Settings = {
   rate_bronze: number;
@@ -100,7 +101,12 @@ export async function recordSale(
     available_at: availableAt,
   });
 
-  await refreshLevel(db, inf.id, s);
+  const before = inf.level;
+  const { level } = await refreshLevel(db, inf.id, s);
+  await notify(db, inf.id, { title: `Nouvelle vente : +${points} pts`, body: `Commande de ${order.amount.toFixed(2).replace(".", ",")} € avec ton code ${order.code}.` });
+  if (level !== before) {
+    await notify(db, inf.id, { title: `Niveau ${LEVEL_LABEL[level]} débloqué !`, body: `Tu gagnes maintenant ${rateFor(level, s)} % sur chaque vente.` });
+  }
   await evaluateChallenges(db, inf.id);
 
   // Bonus de parrainage quand le filleul atteint le nombre de ventes prévu
@@ -118,6 +124,7 @@ export async function recordSale(
         kind: "referral",
         label: "Bonus parrainage : ton filleul a atteint ses ventes",
       });
+      await notify(db, inf.referred_by, { title: `Parrainage : +${s.referral_points} pts`, body: "Ton filleul a atteint ses ventes.", url: "/app/parrainage" });
     }
   }
   return { points };
@@ -300,6 +307,7 @@ export async function evaluateChallenges(db: SupabaseClient, influencerId: strin
         kind: "challenge",
         label: `Défi réussi : ${c.title}`,
       });
+      await notify(db, influencerId, { title: `Défi réussi : +${c.reward_points} pts`, body: c.title });
     }
   }
 }

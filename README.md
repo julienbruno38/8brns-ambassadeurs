@@ -2,7 +2,7 @@
 
 L'app des ambassadeurs 8BRNS. Chaque ambassadeur a son code promo. Chaque vente faite avec ce code lui rapporte des points, en direct. Avec ces points, il commande les vêtements de son choix.
 
-- **Côté ambassadeur** (mobile, s'installe comme une app) : points en direct, grands et petits défis, classement, boutique payée en points avec livraison offerte en point relais, événements (candidater ou proposer), parrainage, profil.
+- **Côté ambassadeur** (mobile, s'installe sur l'écran d'accueil, notifications à chaque vente) : points en direct, grands et petits défis, classement, boutique payée en points avec livraison offerte en point relais, événements (candidater ou proposer), parrainage, profil.
 - **Côté marque** (`/admin`) : tableau de bord et rentabilité de chaque ambassadeur, liens d'invitation, candidatures, événements et propositions, défis et preuves à valider, réglages des points et ajustements manuels.
 
 Technique : Next.js 15, Supabase (base de données, connexion par e-mail, temps réel), API Admin de Shopify, hébergement Vercel.
@@ -67,16 +67,32 @@ node --env-file=.env.local scripts/creer-webhooks.mjs https://ambassadeurs-8brns
 
 Ce script crée 3 webhooks : commande payée, remboursement et annulation. Chaque vente avec un code ambassadeur arrive alors dans l'app en quelques secondes.
 
-### 5. Page publique sur Shopify
+### 5. Notifications sur téléphone
+
+Générez une paire de clés une seule fois avec `npx web-push generate-vapid-keys`. Copiez-les dans `NEXT_PUBLIC_VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` sur Vercel, puis exécutez aussi `supabase/migrations/0002_notifications.sql` dans Supabase.
+
+### 6. Page publique sur Shopify
 
 Dans Shopify : **Boutique en ligne > Pages > Ajouter une page** « Devenir ambassadeur ». Ajoutez un bouton qui pointe vers `https://VOTRE-APP/devenir-ambassadeur`. Ajoutez ensuite la page au menu ou au pied de page.
 
-### 6. Premier test
+### 7. Premier test
 
 1. Connectez-vous sur `/connexion` avec un e-mail listé dans `ADMIN_EMAILS` : vous arrivez sur `/admin`.
 2. Dans **Candidatures**, créez un lien d'invitation et ouvrez-le sur votre téléphone. Remplissez le formulaire.
 3. Acceptez la candidature. Le code est créé sur Shopify, le bon de 100 € est crédité et l'e-mail de connexion part.
 4. Passez une commande test avec le code : la vente et les points apparaissent en direct dans l'app.
+
+## App mobile
+
+L'app s'installe sur l'écran d'accueil, comme une vraie app, avec l'icône 8BRNS :
+- **iPhone** : ouvrir le lien dans Safari, puis Partager > Sur l'écran d'accueil.
+- **Android** : un bouton « Ajouter à l'écran d'accueil » s'affiche dans l'app.
+
+Une fois installée, l'ambassadeur peut activer les notifications. Il est alors prévenu à chaque vente, défi réussi, changement de niveau, sélection pour un événement et bonus de parrainage. Sur iPhone, les notifications ne marchent que dans l'app installée (iOS 16.4 ou plus récent).
+
+Les icônes `public/icon-*.png` et `apple-touch-icon.png` sont provisoires : remplacez-les par le logo 8BRNS, aux mêmes tailles.
+
+**Publication dans l'App Store et le Play Store (plus tard)** : la même app peut être emballée avec Capacitor. Il faudra un compte Apple Developer (99 $/an) et un compte Google Play (25 $ une fois), puis passer la relecture d'Apple et de Google.
 
 ## Fonctionnement
 

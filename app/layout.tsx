@@ -5,6 +5,8 @@ export const metadata: Metadata = {
   title: "8BRNS Ambassadeurs",
   description: "Ton code, tes points, tes vêtements.",
   manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "8BRNS", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#111111", width: "device-width", initialScale: 1 };

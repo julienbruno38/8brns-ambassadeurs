@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { notify } from "@/lib/push";
 
 export async function createChallenge(form: FormData) {
   const { db } = await requireAdmin();
@@ -35,6 +36,7 @@ export async function reviewProof(form: FormData) {
   const ch = (c as any).challenges;
   if (ok && ch?.reward_points > 0) {
     await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: ch.reward_points, kind: "challenge", label: `Défi réussi : ${ch.title}` });
+    await notify(db, c.influencer_id, { title: `Défi validé : +${ch.reward_points} pts`, body: ch.title });
   }
   revalidatePath("/admin", "layout");
 }
