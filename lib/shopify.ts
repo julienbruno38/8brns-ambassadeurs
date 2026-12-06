@@ -77,7 +77,6 @@ export async function createInfluencerCode(code: string, percent: number, influe
         customerGets: { value: { percentage: percent / 100 }, items: { all: true } },
         appliesOncePerCustomer: false,
         combinesWith: { shippingDiscounts: true, orderDiscounts: false, productDiscounts: false },
-        tags: ["ambassadeur"],
       },
     }
   );
