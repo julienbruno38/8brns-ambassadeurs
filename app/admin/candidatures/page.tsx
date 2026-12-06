@@ -3,6 +3,7 @@ import { getSettings } from "@/lib/points";
 import { date, fmt } from "@/lib/format";
 import { acceptCandidate, createInvite, refuseCandidate } from "./actions";
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
+import { normalizeCode } from "@/lib/points";
 
 export default async function Candidatures({ searchParams }: { searchParams: Promise<{ lien?: string; erreur?: string }> }) {
   const { lien, erreur } = await searchParams;
@@ -32,10 +33,10 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
         )}
         <div className="tiny muted">Page publique (à mettre sur votre site Shopify) : {site}/devenir-ambassadeur</div>
       </div>
-      {erreur && <div className="error">Le code n'a pas pu être créé sur Shopify : {erreur}</div>}
+      {erreur && <div className="error">Candidature non acceptée : {erreur}</div>}
       <p className="muted">
-        En acceptant, le bon de {s.welcome_points / s.points_per_euro} € est crédité et l'ambassadeur reçoit un e-mail pour se connecter.
-        À sa première connexion, il choisit son code promo, qui est alors créé sur la boutique (-{s.customer_discount} % pour ses clients).
+        En acceptant, le code promo que vous indiquez est créé sur la boutique (-{s.customer_discount} % pour ses clients), le bon de {s.welcome_points / s.points_per_euro} € est crédité
+        et l'ambassadeur reçoit un e-mail pour se connecter.
       </p>
       {(pending ?? []).length === 0 && <div className="card muted">Aucune candidature en attente.</div>}
       {(pending ?? []).map((c: any) => (
@@ -45,8 +46,9 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
               <div style={{ fontWeight: 700, fontSize: 18 }}>
                 {c.full_name}
                 {ageFrom(c.birth_date) !== null && <span className="muted" style={{ fontWeight: 400 }}> · {ageFrom(c.birth_date)} ans</span>}
+                {(ageFrom(c.birth_date) ?? 99) < 18 && <span className="tag" style={{ marginLeft: 8, background: "#FBE3E1", color: "var(--bad)" }}>Mineur·e</span>}
               </div>
-              <div className="tiny muted">{c.email} · {c.source} · reçue le {date(c.created_at)}</div>
+              <div className="tiny muted">{[c.email, c.phone, c.source, `reçue le ${date(c.created_at)}`].filter(Boolean).join(" · ")}</div>
             </div>
           </div>
           <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
@@ -67,9 +69,16 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
                 <div style={{ whiteSpace: "pre-wrap" }}>{v}</div>
               </div>
             ))}
-          <div className="row" style={{ justifyContent: "flex-end" }}>
+          <div className="row" style={{ justifyContent: "flex-end", alignItems: "flex-end", flexWrap: "wrap" }}>
             <form action={refuseCandidate}><input type="hidden" name="id" value={c.id} /><button className="btn ghost">Refuser</button></form>
-            <form action={acceptCandidate}><input type="hidden" name="id" value={c.id} /><button className="btn">Accepter (bon de {s.welcome_points / s.points_per_euro} €)</button></form>
+            <form action={acceptCandidate} className="row" style={{ alignItems: "flex-end" }}>
+              <input type="hidden" name="id" value={c.id} />
+              <label className="field small">
+                Code promo à créer
+                <input name="code" required minLength={4} maxLength={15} defaultValue={`${normalizeCode(String(c.full_name).split(" ")[0])}10`} style={{ fontFamily: "Space Grotesk", fontWeight: 700, letterSpacing: 1, width: 150 }} />
+              </label>
+              <button className="btn">Accepter (bon de {s.welcome_points / s.points_per_euro} €)</button>
+            </form>
           </div>
         </div>
       ))}

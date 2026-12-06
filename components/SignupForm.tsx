@@ -20,6 +20,7 @@ export default function SignupForm(props: { token?: string; parrain?: string; na
         <input name="email" type="email" required autoComplete="email" />
         <span className="tiny muted">Pour te répondre et, si on travaille ensemble, te connecter à l'app.</span>
       </label>
+      <label className="field">Téléphone (facultatif)<input name="phone" type="tel" autoComplete="tel" /></label>
 
       <h2 style={{ marginTop: 10 }}>Tes réseaux</h2>
       <p className="muted small">Remplis seulement ceux que tu veux partager (au moins un).</p>

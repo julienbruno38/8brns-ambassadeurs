@@ -43,6 +43,7 @@ export async function submitApplication(form: FormData) {
     email,
     full_name: `${first} ${last}`,
     birth_date: birth,
+    phone: clean(form.get("phone")),
     socials,
     instagram: socials.instagram ?? null,
     tiktok: socials.tiktok ?? null,
