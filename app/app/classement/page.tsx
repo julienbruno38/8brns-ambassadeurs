@@ -38,10 +38,10 @@ export default async function Classement({ searchParams }: { searchParams: Promi
             {me.rank === 1 ? "👑 " : ""}#{me.rank} sur {rows.length}
           </div>
           <div className="small">
-            {me.rank === 1
+            {me.rank === 1 && tab !== "niveaux"
               ? "Tu es en tête, garde ta place 🔥"
               : tab === "niveaux"
-                ? `Continue : chaque vente fait avancer ta barre vers le niveau suivant 💪`
+                ? (me.hint ?? "Chaque vente fait avancer ta barre vers le niveau suivant 💪")
                 : gap > 0
                   ? `Plus que ${gap} vente${gap > 1 ? "s" : ""} pour dépasser ${ahead!.name} 🚀`
                   : "Tu es au coude-à-coude, une vente de plus et tu passes devant 🚀"}

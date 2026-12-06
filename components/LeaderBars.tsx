@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export type Row = { id: string; rank: number; name: string; initial: string; level: "bronze" | "argent" | "or"; pct: number; label: string; me: boolean };
+export type Row = { id: string; rank: number; name: string; initial: string; level: "bronze" | "argent" | "or"; pct: number; label: string; hint?: string; me: boolean };
 
 const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 const LEVEL: Record<Row["level"], { label: string; color: string; text: string }> = {
@@ -30,7 +30,7 @@ export default function LeaderBars({ rows, levels = false, dark = false }: { row
           <div className="lb-main">
             <div className="lb-top">
               <span className="lb-name">{r.name}{r.me ? " (toi)" : ""}{r.rank === 1 ? " 👑" : ""}</span>
-              <span className="lb-label">{r.label}</span>
+              <span className="lb-label" style={levels ? { fontSize: 12, fontWeight: 600, opacity: 0.8 } : undefined}>{r.label}</span>
             </div>
             <div className="lb-track">
               {levels && <><i style={{ left: "33.3%" }} /><i style={{ left: "66.6%" }} /></>}
@@ -43,7 +43,7 @@ export default function LeaderBars({ rows, levels = false, dark = false }: { row
           </div>
         </div>
       ))}
-      {levels && <div className="tiny muted lb-legend">Bronze → Argent → Or : la barre avance avec tes ventes cumulées.</div>}
+      {levels && <div className="tiny muted lb-legend">Bronze → Argent → Or : la barre avance avec toutes tes ventes depuis le début (nombre de ventes estimé d'après ton panier moyen).</div>}
     </div>
   );
 }
