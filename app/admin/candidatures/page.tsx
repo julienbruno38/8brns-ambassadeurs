@@ -77,7 +77,10 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
                 Code promo à créer
                 <input name="code" required minLength={4} maxLength={15} defaultValue={`${normalizeCode(String(c.full_name).split(" ")[0])}10`} style={{ fontFamily: "Space Grotesk", fontWeight: 700, letterSpacing: 1, width: 150 }} />
               </label>
-              <button className="btn">Accepter (bon de {s.welcome_points / s.points_per_euro} €)</button>
+              <label className="row small" style={{ gap: 6, minHeight: 46 }}>
+                <input type="checkbox" name="welcome" defaultChecked /> Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)
+              </label>
+              <button className="btn">Accepter</button>
             </form>
           </div>
         </div>

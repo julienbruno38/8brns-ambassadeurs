@@ -45,12 +45,14 @@ export async function acceptCandidate(form: FormData) {
     .from("influencers")
     .update({ status: "active", accepted_at: new Date().toISOString(), code, shopify_discount_id: discountId })
     .eq("id", id);
-  await db.from("points_ledger").insert({
-    influencer_id: id,
-    delta: s.welcome_points,
-    kind: "welcome",
-    label: `Bon de bienvenue (${s.welcome_points / s.points_per_euro} €)`,
-  });
+  if (form.get("welcome") === "on") {
+    await db.from("points_ledger").insert({
+      influencer_id: id,
+      delta: s.welcome_points,
+      kind: "welcome",
+      label: `Bon de bienvenue (${s.welcome_points / s.points_per_euro} €)`,
+    });
+  }
 
   // Parrainage : 100 points pour le parrain dès que son filleul est accepté (une seule fois).
   if (inf.referred_by && inf.status !== "active") {
