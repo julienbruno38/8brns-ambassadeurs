@@ -19,7 +19,13 @@ export async function middleware(request: NextRequest) {
   );
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  if (!data.user && (path.startsWith("/app") || path.startsWith("/admin"))) {
+  if (data.user && path === "/connexion") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (!data.user && (path.startsWith("/app") || path.startsWith("/admin") || path.startsWith("/bienvenue"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     return NextResponse.redirect(url);
@@ -28,5 +34,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/admin/:path*"],
+  // Toutes les pages (pour rafraîchir et enregistrer la session à chaque visite),
+  // sauf les fichiers statiques, les icônes et les webhooks.
+  matcher: ["/((?!_next/static|_next/image|api/webhooks|api/cron|sw.js|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
 };
