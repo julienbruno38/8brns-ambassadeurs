@@ -2,8 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { evaluateChallenges, getSettings, normalizeCode } from "@/lib/points";
-import { codeExistsInShop, createInfluencerCode, shopifyConfigured } from "@/lib/shopify";
+import { evaluateChallenges, getSettings } from "@/lib/points";
 
 export async function createInvite(form: FormData) {
   const { db } = await requireAdmin();
@@ -22,27 +21,9 @@ export async function acceptCandidate(form: FormData) {
   if (!inf || inf.status !== "pending") return;
   const s = await getSettings(db);
 
-  // Code promo choisi par la marque au moment d'accepter
-  const code = normalizeCode(String(form.get("code") ?? ""));
-  const fail = (m: string) => redirect(`/admin/candidatures?erreur=${encodeURIComponent(m)}`);
-  if (code.length < 4) fail(`code trop court pour ${inf.full_name} (4 caractères minimum)`);
-  const { data: taken } = await db.from("influencers").select("id").eq("code", code).maybeSingle();
-  if (taken) fail(`le code ${code} est déjà utilisé par un autre ambassadeur`);
-  let discountId: string | null = null;
-  if (shopifyConfigured()) {
-    let message: string | null = null;
-    try {
-      if (await codeExistsInShop(code)) message = `le code ${code} existe déjà dans la boutique`;
-      else discountId = await createInfluencerCode(code, Number(s.customer_discount), inf.full_name);
-    } catch (e) {
-      message = (e as Error).message.slice(0, 180);
-    }
-    if (message) fail(message);
-  }
-
   await db
     .from("influencers")
-    .update({ status: "active", accepted_at: new Date().toISOString(), code, shopify_discount_id: discountId })
+    .update({ status: "active", accepted_at: new Date().toISOString() })
     .eq("id", id);
   await db.from("points_ledger").insert({
     influencer_id: id,

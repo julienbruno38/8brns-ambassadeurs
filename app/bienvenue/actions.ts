@@ -8,8 +8,9 @@ import { codeExistsInShop, createInfluencerCode, shopifyConfigured } from "@/lib
 export async function chooseCode(form: FormData) {
   const { inf, db } = await requireInfluencer({ allowNoCode: true });
   if (inf.code) redirect("/app");
-  const code = normalizeCode(String(form.get("code") ?? ""));
-  if (code.length < 4) redirect("/bienvenue?erreur=court");
+  let code = normalizeCode(String(form.get("code") ?? ""));
+  if (!code.endsWith("10")) code = normalizeCode(code + "10");
+  if (code.length < 5) redirect("/bienvenue?erreur=court");
 
   const { data: taken } = await db.from("influencers").select("id").eq("code", code).maybeSingle();
   if (taken) redirect("/bienvenue?erreur=pris");
