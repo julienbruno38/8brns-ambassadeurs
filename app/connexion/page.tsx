@@ -21,7 +21,7 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
         {envoye && email ? (
           <>
             <div className="notice">
-              Code envoyé à {email}. Entre le code à 6 chiffres reçu par e-mail (regarde aussi tes spams).
+              Code envoyé à {email}. Entre le code reçu par e-mail (regarde aussi tes spams).
             </div>
             <form action={verifyCode} className="stack">
               <input type="hidden" name="email" value={email} />

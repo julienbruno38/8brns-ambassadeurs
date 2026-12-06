@@ -17,7 +17,7 @@ export async function sendMagicLink(form: FormData) {
   redirect(`/connexion?envoye=1&email=${encodeURIComponent(email)}`);
 }
 
-/** Connexion avec le code à 6 chiffres reçu par e-mail (ne dépend pas du lien). */
+/** Connexion avec le code reçu par e-mail (ne dépend pas du lien). */
 export async function verifyCode(form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const token = String(form.get("code") ?? "").replace(/\D/g, "");

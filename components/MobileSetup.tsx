@@ -86,7 +86,7 @@ export default function MobileSetup({ always = false }: { always?: boolean }) {
       <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>
         <li>Copie le lien ci-dessous.</li>
         <li>Ouvre <b>{target}</b> et colle-le dans la barre d'adresse.</li>
-        <li>Connecte-toi avec ton e-mail (code à 6 chiffres), puis suis les étapes qui s'affichent.</li>
+        <li>Connecte-toi avec ton e-mail (tu reçois un code), puis suis les étapes qui s'affichent.</li>
       </ol>
       <button className="btn" onClick={copyLink}>{copied ? "Lien copié ✓" : "Copier le lien de l'app"}</button>
     </>

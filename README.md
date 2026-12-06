@@ -30,7 +30,7 @@ Technique : Next.js 15, Supabase (base de données, connexion par e-mail, temps 
    - Redirect URLs : ajoutez `https://ambassadeurs-8brns.vercel.app/**`.
 4. Dans **Authentication > Emails > Templates**, remplacez le lien des modèles **Magic Link** et **Invite user** par :
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
-   Dans le modèle **Magic Link**, ajoutez aussi le code à 6 chiffres, bien visible : `{{ .Token }}`. C'est la méthode de connexion principale (le code se tape dans l'app, il ne dépend pas du lien). Dans **Invite user**, ajoutez : « Tu peux aussi te connecter sur {{ .SiteURL }}/connexion avec ton e-mail. »
+   Dans le modèle **Magic Link**, ajoutez aussi le code de connexion (8 chiffres par défaut chez Supabase), bien visible : `{{ .Token }}`. C'est la méthode de connexion principale (le code se tape dans l'app, il ne dépend pas du lien). Dans **Invite user**, ajoutez : « Tu peux aussi te connecter sur {{ .SiteURL }}/connexion avec ton e-mail. »
    (pour **Invite user**, mettez `type=invite`). Traduisez les textes en français si vous le souhaitez.
 5. **Important :** l'envoi d'e-mails intégré de Supabase est limité à quelques e-mails par heure. Branchez votre propre service d'envoi dans **Authentication > Emails > SMTP Settings** (Brevo, Resend ou autre).
 6. Récupérez dans **Project Settings > API** : l'URL du projet, la clé `anon` et la clé `service_role`.
