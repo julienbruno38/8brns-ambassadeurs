@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase/admin";
 import { normalizeCode } from "@/lib/points";
+import { SOCIALS, ageFrom } from "@/lib/socials";
 
 const clean = (v: FormDataEntryValue | null) => (v ? String(v).trim() : "") || null;
 
@@ -9,11 +10,22 @@ export async function submitApplication(form: FormData) {
   const db = adminDb();
   const token = clean(form.get("token"));
   const parrain = normalizeCode(String(form.get("parrain") ?? ""));
-  const code = normalizeCode(String(form.get("code") ?? ""));
   const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const first = clean(form.get("first_name"));
+  const last = clean(form.get("last_name"));
+  const birth = clean(form.get("birth_date"));
+  const presentation = clean(form.get("presentation"));
   const back = token ? `/invitation/${encodeURIComponent(token)}` : "/devenir-ambassadeur";
 
-  if (code.length < 4 || !email || !form.get("full_name")) redirect(`${back}?erreur=champs`);
+  const socials: Record<string, string> = {};
+  for (const s of SOCIALS) {
+    const v = clean(form.get(`social_${s.key}`));
+    if (v) socials[s.key] = v.slice(0, 300);
+  }
+
+  if (!email || !first || !last || !birth || !presentation || Object.keys(socials).length === 0) redirect(`${back}?erreur=champs`);
+  const age = ageFrom(birth);
+  if (age === null || Number.isNaN(age) || age < 10 || age > 100) redirect(`${back}?erreur=age`);
 
   let inviteId: string | null = null;
   if (token) {
@@ -29,15 +41,14 @@ export async function submitApplication(form: FormData) {
 
   const { error } = await db.from("influencers").insert({
     email,
-    full_name: clean(form.get("full_name")),
-    phone: clean(form.get("phone")),
-    instagram: clean(form.get("instagram")),
-    tiktok: clean(form.get("tiktok")),
-    followers: Number(String(form.get("followers") ?? "").replace(/\D/g, "")) || null,
-    size_top: clean(form.get("size_top")),
-    size_bottom: clean(form.get("size_bottom")),
-    size_shoes: clean(form.get("size_shoes")),
-    code,
+    full_name: `${first} ${last}`,
+    birth_date: birth,
+    socials,
+    instagram: socials.instagram ?? null,
+    tiktok: socials.tiktok ?? null,
+    presentation: presentation!.slice(0, 4000),
+    palmares: clean(form.get("palmares"))?.slice(0, 4000) ?? null,
+    project: clean(form.get("project"))?.slice(0, 4000) ?? null,
     invite_id: inviteId,
     referred_by: referredBy,
     source: token ? "invitation" : referredBy ? "parrainage" : "page publique",

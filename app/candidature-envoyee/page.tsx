@@ -5,8 +5,8 @@ export default function CandidatureEnvoyee() {
         <div className="brand">8BRNS</div>
         <h1>Candidature envoyée</h1>
         <p className="muted">
-          La marque regarde ton profil. Dès qu'elle accepte, tu reçois un e-mail pour te connecter : ton code est alors activé
-          et ton bon de bienvenue crédité.
+          Merci ! La marque étudie ta candidature. Si l'aventure commence, tu recevras un e-mail pour accéder à ton espace
+          ambassadeur et choisir ton code promo.
         </p>
       </main>
     </div>

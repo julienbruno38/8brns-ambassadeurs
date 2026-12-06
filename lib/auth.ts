@@ -17,7 +17,7 @@ export async function getUser() {
 }
 
 /** Ambassadeur connecté (relie le compte à sa fiche à la première connexion). */
-export async function requireInfluencer() {
+export async function requireInfluencer(opts: { allowNoCode?: boolean } = {}) {
   const user = await getUser();
   if (!user) redirect("/connexion");
   const db = adminDb();
@@ -40,6 +40,7 @@ export async function requireInfluencer() {
   }
   if (inf.status === "pending") redirect("/connexion?erreur=attente");
   if (inf.status !== "active") redirect("/connexion?erreur=inactif");
+  if (!inf.code && !opts.allowNoCode) redirect("/bienvenue");
   return { user, inf, db };
 }
 

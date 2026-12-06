@@ -43,7 +43,7 @@ export default async function Reglages() {
         <p className="small muted">Ajouter ou retirer des points (nombre négatif) avec un motif : cadeau, correction, présence à un événement.</p>
         <div className="row" style={{ alignItems: "flex-end" }}>
           <label className="field">Ambassadeur
-            <select name="influencer_id" required>{(infs ?? []).map((i) => <option key={i.id} value={i.id}>{i.full_name} ({i.code})</option>)}</select>
+            <select name="influencer_id" required>{(infs ?? []).map((i) => <option key={i.id} value={i.id}>{i.full_name} ({i.code ?? "code à choisir"})</option>)}</select>
           </label>
           <label className="field">Points<input name="delta" inputMode="numeric" required style={{ width: 110 }} /></label>
           <label className="field" style={{ flex: 1 }}>Motif<input name="label" placeholder="Ex. Présence HYROX Paris" /></label>
@@ -63,7 +63,7 @@ export default async function Reglages() {
         <div className="list">
           {(infs ?? []).map((i) => (
             <form key={i.id} action={setStatus} className="row between">
-              <span>{i.full_name} ({i.code}) · {i.status === "active" ? "actif" : "en pause"}</span>
+              <span>{i.full_name} ({i.code ?? "code à choisir"}) · {i.status === "active" ? "actif" : "en pause"}</span>
               <input type="hidden" name="id" value={i.id} />
               <input type="hidden" name="status" value={i.status === "active" ? "paused" : "active"} />
               <button className="btn ghost small">{i.status === "active" ? "Mettre en pause" : "Réactiver"}</button>

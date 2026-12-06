@@ -48,7 +48,7 @@ export default async function Dashboard() {
             {rows.map(({ i, sales, ca, earnedEur, welcomeEur, events, cost, roi }) => (
               <tr key={i.id}>
                 <td><b>{i.full_name}</b><div className="tiny muted">{i.instagram}</div></td>
-                <td>{i.code}</td>
+                <td>{i.code ?? <span className="muted">à choisir</span>}</td>
                 <td>{LEVEL_LABEL[i.level as Level]} · {rateFor(i.level as Level, s)} %</td>
                 <td>{sales}</td>
                 <td>{eur(ca)}</td>

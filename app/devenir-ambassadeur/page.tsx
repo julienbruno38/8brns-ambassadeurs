@@ -14,12 +14,11 @@ export default async function DevenirAmbassadeur({ searchParams }: { searchParam
         <div className="brand">8BRNS</div>
         <h1 style={{ fontSize: 34 }}>Deviens ambassadeur</h1>
         <p className="muted">
-          Ton code, tes points, tes vêtements. {s.welcome_points / s.points_per_euro} € offerts dès que ta candidature est acceptée,
-          puis chaque vente avec ton code te rapporte des points à dépenser sur le site. Livraison offerte en point relais.
+          Tu veux représenter 8BRNS ? Présente-toi, partage tes réseaux et dis-nous ce que tu aimerais faire avec la marque. On revient vers toi rapidement.
         </p>
         {parrain && <div className="notice">Tu es parrainé·e par le code {parrain.toUpperCase()}.</div>}
         <FormErrors code={erreur} />
-        <SignupForm parrain={parrain} discount={s.customer_discount} />
+        <SignupForm parrain={parrain} />
       </main>
     </div>
   );

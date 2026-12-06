@@ -26,10 +26,10 @@ export default async function Invitation({ params, searchParams }: { params: Pro
             <span className="pill" style={{ alignSelf: "flex-start", fontSize: 12 }}>Invitation personnelle</span>
             <h1 style={{ fontSize: 34 }}>Deviens ambassadeur</h1>
             <p className="muted">
-              Ton code, tes points, tes vêtements. {s.welcome_points / s.points_per_euro} € offerts dès que la marque accepte ta candidature.
+              Tu veux représenter 8BRNS ? Présente-toi, partage tes réseaux et dis-nous ce que tu aimerais faire avec la marque. On revient vers toi rapidement.
             </p>
             <FormErrors code={erreur} />
-            <SignupForm token={invite.token} name={invite.name ?? undefined} instagram={invite.instagram ?? undefined} discount={s.customer_discount} />
+            <SignupForm token={invite.token} name={invite.name ?? undefined} instagram={invite.instagram ?? undefined} />
           </>
         )}
       </main>

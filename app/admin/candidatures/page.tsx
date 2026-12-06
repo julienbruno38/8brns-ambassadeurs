@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/points";
 import { date, fmt } from "@/lib/format";
 import { acceptCandidate, createInvite, refuseCandidate } from "./actions";
+import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
 
 export default async function Candidatures({ searchParams }: { searchParams: Promise<{ lien?: string; erreur?: string }> }) {
   const { lien, erreur } = await searchParams;
@@ -33,23 +34,42 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
       </div>
       {erreur && <div className="error">Le code n'a pas pu être créé sur Shopify : {erreur}</div>}
       <p className="muted">
-        En acceptant, le code promo est créé sur la boutique (-{s.customer_discount} % pour les clients), le bon de {s.welcome_points / s.points_per_euro} € est crédité
-        et l'ambassadeur reçoit un e-mail pour se connecter.
+        En acceptant, le bon de {s.welcome_points / s.points_per_euro} € est crédité et l'ambassadeur reçoit un e-mail pour se connecter.
+        À sa première connexion, il choisit son code promo, qui est alors créé sur la boutique (-{s.customer_discount} % pour ses clients).
       </p>
       {(pending ?? []).length === 0 && <div className="card muted">Aucune candidature en attente.</div>}
       {(pending ?? []).map((c: any) => (
-        <div key={c.id} className="card row between" style={{ gap: 14 }}>
-          <div style={{ minWidth: 240 }}>
-            <div style={{ fontWeight: 700, fontSize: 16 }}>{c.full_name}</div>
-            <div className="muted small">
-              {[c.instagram, c.tiktok, c.followers ? `${fmt(c.followers)} abonnés` : null, c.size_top ? `taille ${c.size_top}` : null].filter(Boolean).join(" · ")}
+        <div key={c.id} className="card stack" style={{ gap: 10 }}>
+          <div className="row between" style={{ alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 18 }}>
+                {c.full_name}
+                {ageFrom(c.birth_date) !== null && <span className="muted" style={{ fontWeight: 400 }}> · {ageFrom(c.birth_date)} ans</span>}
+              </div>
+              <div className="tiny muted">{c.email} · {c.source} · reçue le {date(c.created_at)}</div>
             </div>
-            <div className="tiny muted">{c.email} · {c.source} · {date(c.created_at)}</div>
           </div>
-          <span className="tag display" style={{ fontSize: 15 }}>{c.code}</span>
-          <div className="row">
+          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+            {SOCIALS.filter((n) => c.socials?.[n.key]).map((n) => {
+              const url = socialUrl(n.key, c.socials[n.key]);
+              return url ? (
+                <a key={n.key} className="tag" href={url} target="_blank" rel="noreferrer">{n.label} ↗</a>
+              ) : (
+                <span key={n.key} className="tag">{n.label} : {c.socials[n.key]}</span>
+              );
+            })}
+          </div>
+          {[["Présentation", c.presentation], ["Palmarès sportif", c.palmares], ["Proposition de projet", c.project]]
+            .filter(([, v]) => v)
+            .map(([label, v]) => (
+              <div key={label as string}>
+                <div className="tiny muted" style={{ textTransform: "uppercase", letterSpacing: 1 }}>{label}</div>
+                <div style={{ whiteSpace: "pre-wrap" }}>{v}</div>
+              </div>
+            ))}
+          <div className="row" style={{ justifyContent: "flex-end" }}>
             <form action={refuseCandidate}><input type="hidden" name="id" value={c.id} /><button className="btn ghost">Refuser</button></form>
-            <form action={acceptCandidate}><input type="hidden" name="id" value={c.id} /><button className="btn">Accepter (Bronze {s.rate_bronze} % + bon {s.welcome_points / s.points_per_euro} €)</button></form>
+            <form action={acceptCandidate}><input type="hidden" name="id" value={c.id} /><button className="btn">Accepter (bon de {s.welcome_points / s.points_per_euro} €)</button></form>
           </div>
         </div>
       ))}

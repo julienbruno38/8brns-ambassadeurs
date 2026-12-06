@@ -1,7 +1,8 @@
 const MESSAGES: Record<string, string> = {
-  champs: "Remplis ton nom, ton e-mail et un code d'au moins 4 caractères.",
+  champs: "Remplis ton prénom, ton nom, ton e-mail, ta date de naissance, au moins un réseau social et ta présentation.",
+  age: "Vérifie ta date de naissance.",
   lien: "Ce lien d'invitation a expiré ou a déjà été utilisé.",
-  doublon: "Cet e-mail ou ce code est déjà utilisé.",
+  doublon: "Une candidature existe déjà avec cet e-mail.",
   inconnue: "Une erreur est survenue, réessaie.",
 };
 
