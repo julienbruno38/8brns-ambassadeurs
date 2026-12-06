@@ -5,6 +5,8 @@ const ERRORS: Record<string, string> = {
   attente: "Ta candidature est en cours de validation. Tu recevras un e-mail dès qu'elle est acceptée.",
   inactif: "Ton compte ambassadeur n'est pas actif. Contacte la marque.",
   lien: "Le lien de connexion a expiré. Demande-en un nouveau.",
+  patience: "Un lien vient déjà d'être envoyé. Attends une minute avant d'en demander un autre, et regarde aussi tes spams.",
+  envoi: "L'e-mail n'a pas pu être envoyé. Réessaie dans quelques minutes.",
 };
 
 export default async function Connexion({ searchParams }: { searchParams: Promise<{ erreur?: string; envoye?: string }> }) {
