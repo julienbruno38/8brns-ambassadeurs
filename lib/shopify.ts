@@ -287,3 +287,9 @@ export async function ordersWithCodesSince(sinceIso: string): Promise<{ id: stri
   }
   return out;
 }
+
+/** Identifiant Shopify d'un code promo existant (ou null). */
+export async function shopCodeId(code: string): Promise<string | null> {
+  const data = await shopifyGraphql(`query($code: String!) { codeDiscountNodeByCode(code: $code) { id } }`, { code });
+  return data.codeDiscountNodeByCode?.id ?? null;
+}
