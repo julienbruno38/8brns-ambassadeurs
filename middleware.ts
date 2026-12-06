@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
   );
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  if (data.user && path === "/connexion") {
+  if (data.user && path === "/connexion" && !request.nextUrl.searchParams.has("erreur")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
