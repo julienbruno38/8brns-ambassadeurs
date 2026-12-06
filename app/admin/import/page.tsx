@@ -2,15 +2,15 @@ import { requireAdmin } from "@/lib/auth";
 import { getSettings, levelFor, LEVEL_LABEL, normalizeCode } from "@/lib/points";
 import { listShopCodes, shopifyConfigured, type ShopCode } from "@/lib/shopify";
 import { eur } from "@/lib/format";
-import { importCodes } from "./actions";
+import { backfillMonth, importCodes } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 /** Codes qui ne ressemblent pas à des codes d'influenceurs (cartes cadeaux, newsletter…), masqués par défaut. */
 const looksGeneric = (c: ShopCode) => /^[0-9A-F]{10,}$/i.test(c.code) || /BIENVENUE|WELCOME|NEWSLETTER|NOEL|BLACK|SOLDES/i.test(c.code);
 
-export default async function ImportShopify({ searchParams }: { searchParams: Promise<{ importes?: string; erreurs?: string; tout?: string }> }) {
-  const { importes, erreurs, tout } = await searchParams;
+export default async function ImportShopify({ searchParams }: { searchParams: Promise<{ importes?: string; erreurs?: string; tout?: string; rattrapage?: string }> }) {
+  const { importes, erreurs, tout, rattrapage } = await searchParams;
   const { db } = await requireAdmin();
   const s = await getSettings(db);
 
@@ -37,6 +37,16 @@ export default async function ImportShopify({ searchParams }: { searchParams: Pr
         ils deviennent ambassadeurs actifs avec leur code actuel (rien ne change pour leurs abonnés), et leur niveau est calculé
         d'après le chiffre d'affaires déjà généré (Argent dès {eur(s.threshold_argent)}, Or dès {eur(s.threshold_or)}).
       </p>
+      <form action={backfillMonth} className="card stack" style={{ gap: 8 }}>
+        <b>Classement « Ce mois » : rattraper les ventes déjà passées ce mois-ci</b>
+        <div className="small muted">
+          Compte les commandes du mois faites avec le code de chaque ambassadeur avant leur arrivée dans l'app.
+          Elles comptent seulement dans le classement du mois : pas de points, pas de défis, aucun effet sur le niveau.
+          Vous pouvez relancer sans risque (rien n'est compté deux fois).
+        </div>
+        <button className="btn" style={{ alignSelf: "flex-start" }}>Rattraper les ventes du mois</button>
+      </form>
+      {rattrapage && <div className="notice">{rattrapage} vente(s) du mois rattrapée(s) dans le classement.</div>}
       {importes && <div className="notice">{importes} ambassadeur(s) importé(s).</div>}
       {erreurs && <div className="error">Non importés : {erreurs}</div>}
       {loadError && <div className="error">Impossible de lire les codes de la boutique : {loadError}</div>}

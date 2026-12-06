@@ -71,3 +71,41 @@ export async function importCodes(form: FormData) {
   if (errors.length) q.set("erreurs", errors.join(" | ").slice(0, 900));
   redirect(`/admin/import?${q}`);
 }
+
+/**
+ * Rattrape les ventes du mois en cours passées AVANT l'arrivée dans l'app,
+ * pour que le classement « Ce mois » démarre avec les vrais chiffres.
+ * Aucun point, aucun défi, aucun effet sur le niveau : seulement un compteur.
+ */
+export async function backfillMonth() {
+  const { db } = await requireAdmin();
+  const { ordersWithCodesSince } = await import("@/lib/shopify");
+  const { normalizeCode } = await import("@/lib/points");
+  const now = new Date();
+  const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const since = `${key}-01T00:00:00Z`;
+
+  const [{ data: infs }, { data: known }, orders] = await Promise.all([
+    db.from("influencers").select("id, code").eq("status", "active").not("code", "is", null),
+    db.from("orders").select("id").gte("created_at", since),
+    ordersWithCodesSince(since),
+  ]);
+  const inApp = new Set((known ?? []).map((o: any) => String(o.id)));
+  const byCode = new Map<string, string>();
+  for (const i of infs ?? []) {
+    byCode.set(String(i.code).toUpperCase(), i.id);
+    byCode.set(normalizeCode(String(i.code)), i.id);
+  }
+  const counts = new Map<string, number>();
+  for (const o of orders) {
+    if (inApp.has(o.id)) continue; // déjà comptée par l'app (webhook)
+    const id = o.codes.map((c) => byCode.get(c.toUpperCase()) ?? byCode.get(normalizeCode(c))).find(Boolean);
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  for (const i of infs ?? []) {
+    await db.from("influencers").update({ month_backfill_orders: counts.get(i.id) ?? 0, month_backfill_key: key }).eq("id", i.id);
+  }
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  revalidatePath("/", "layout");
+  redirect(`/admin/import?rattrapage=${total}`);
+}

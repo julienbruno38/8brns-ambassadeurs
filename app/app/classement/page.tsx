@@ -11,9 +11,12 @@ const TABS = [
 
 export default async function Classement({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
   const { periode } = await searchParams;
-  const tab = periode === "tout" ? "tout" : periode === "niveaux" ? "niveaux" : "mois";
   const { inf, db } = await requireInfluencer();
-  const rows = tab === "niveaux" ? await levelsBoard(db, inf.id) : await salesBoard(db, inf.id, tab === "tout" ? "all" : "month");
+  let tab: "mois" | "niveaux" | "tout" = periode === "tout" ? "tout" : periode === "niveaux" ? "niveaux" : "mois";
+  let rows = tab === "niveaux" ? await levelsBoard(db, inf.id) : await salesBoard(db, inf.id, tab === "tout" ? "all" : "month");
+  // Personne n'a encore vendu ce mois-ci : on montre les niveaux plutôt qu'une liste de zéros.
+  const monthEmpty = !periode && rows.every((r) => r.pct === 0);
+  if (monthEmpty) { tab = "niveaux"; rows = await levelsBoard(db, inf.id); }
   const meIdx = rows.findIndex((r) => r.me);
   const me = rows[meIdx];
   const ahead = meIdx > 0 ? rows.slice(0, meIdx).reverse().find((r) => r.rank < me.rank) : undefined;
@@ -45,7 +48,8 @@ export default async function Classement({ searchParams }: { searchParams: Promi
           </div>
         </div>
       )}
-      {tab === "mois" && <p className="tiny muted">Remise à zéro le 1er de chaque mois.</p>}
+      {monthEmpty && <p className="tiny muted">Pas encore de vente ce mois-ci : la première personne qui vend prend la tête 🏁</p>}
+      {tab === "mois" && <p className="tiny muted">Remise à zéro le 1er de chaque mois. Les ventes comptent à partir de leur arrivée dans l'app.</p>}
       <LeaderBars key={tab} rows={rows} levels={tab === "niveaux"} />
     </div>
   );

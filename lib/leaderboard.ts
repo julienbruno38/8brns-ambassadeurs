@@ -37,11 +37,16 @@ function rankRows<T extends { a: number; b: number }>(list: T[]) {
   return list.map((r, i) => ({ ...r, rank: i > 0 && list[i - 1].a === r.a && list[i - 1].b === r.b ? -1 : i + 1 }));
 }
 
-type Inf = { id: string; full_name: string; level: Level; total_sales: number };
+export function currentMonthKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+type Inf = { id: string; full_name: string; level: Level; total_sales: number; imported_orders: number; month_backfill_orders: number; month_backfill_key: string | null };
 
 async function activeInfluencers(db: SupabaseClient): Promise<Inf[]> {
-  const { data } = await db.from("influencers").select("id, full_name, level, total_sales").eq("status", "active");
-  return (data ?? []).map((i: any) => ({ ...i, total_sales: Number(i.total_sales ?? 0) }));
+  const { data } = await db.from("influencers").select("*").eq("status", "active");
+  return (data ?? []).map((i: any) => ({ ...i, total_sales: Number(i.total_sales ?? 0), imported_orders: Number(i.imported_orders ?? 0), month_backfill_orders: Number(i.month_backfill_orders ?? 0), month_backfill_key: i.month_backfill_key ?? null }));
 }
 
 function finalize<T extends { rank: number }>(rows: T[]) {
@@ -53,7 +58,11 @@ function finalize<T extends { rank: number }>(rows: T[]) {
 export async function salesBoard(db: SupabaseClient, meId: string, period: "month" | "all"): Promise<BoardRow[]> {
   const [{ data }, infs] = await Promise.all([db.rpc("leaderboard", { p_period: period }), activeInfluencers(db)]);
   const sales = new Map(((data ?? []) as { influencer_id: string; sales: number }[]).map((r) => [r.influencer_id, Number(r.sales)]));
-  const ranked = rankRows(infs.map((i) => ({ i, a: sales.get(i.id) ?? 0, b: i.total_sales })));
+  // Depuis le début : on ajoute les commandes passées avant l'app (import Shopify).
+  // Ce mois : on ajoute les ventes du mois passées avant l'app (rattrapage Shopify).
+  const key = currentMonthKey();
+  const extra = (i: Inf) => (period === "all" ? i.imported_orders : i.month_backfill_key === key ? i.month_backfill_orders : 0);
+  const ranked = rankRows(infs.map((i) => ({ i, a: (sales.get(i.id) ?? 0) + extra(i), b: i.total_sales })));
   const max = Math.max(1, ...ranked.map((r) => r.a));
   return finalize(ranked.map(({ i, a, rank }) => {
     const name = displayName(i.full_name);

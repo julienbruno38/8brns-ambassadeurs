@@ -4,7 +4,7 @@ import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type Level } from
 import { fmt, eur, date } from "@/lib/format";
 import Progress from "@/components/Progress";
 import MobileSetup from "@/components/MobileSetup";
-import { salesBoard } from "@/lib/leaderboard";
+import { currentMonthKey, salesBoard } from "@/lib/leaderboard";
 import { submitProof } from "./actions";
 
 const BAR_COLORS = ["#111", "#C6A581", "#D9822B", "#3A6FB0"];
@@ -51,7 +51,7 @@ export default async function Accueil() {
       </div>
 
       <div className="grid3">
-        <div className="card"><div className="stat">{monthSales ?? 0}</div><div className="tiny muted">ventes ce mois</div></div>
+        <div className="card"><div className="stat">{(monthSales ?? 0) + ((inf as any).month_backfill_key === currentMonthKey() ? Number((inf as any).month_backfill_orders ?? 0) : 0)}</div><div className="tiny muted">ventes ce mois</div></div>
         <div className="card"><div className="stat">{eur(Number(inf.total_sales))}</div><div className="tiny muted">générés au total</div></div>
         <Link href="/app/classement" className="card dark" style={{ textDecoration: "none" }}>
           <div className="stat" style={{ color: "var(--accent)" }}>#{rank ?? "–"}</div><div className="tiny muted">classement</div>

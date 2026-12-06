@@ -8,7 +8,9 @@ const KEY = "8brns-lb-day";
 /** Languette « Classement » sur le côté de l'écran : ouvre le classement animé par-dessus l'app. */
 export default function LeaderboardDrawer({ month, levels, myRank }: { month: Row[]; levels: Row[]; myRank?: number }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"month" | "levels">("month");
+  // Tant que personne n'a vendu ce mois-ci, on ouvre sur les niveaux (plus parlant).
+  const monthEmpty = month.every((r) => r.pct === 0);
+  const [tab, setTab] = useState<"month" | "levels">(monthEmpty ? "levels" : "month");
 
   // Ouverture automatique à la première visite de la journée.
   useEffect(() => {

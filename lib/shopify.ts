@@ -263,3 +263,27 @@ export async function listShopCodes(): Promise<ShopCode[]> {
     throw e;
   }
 }
+
+/** Codes promo utilisés par commande depuis une date (commandes non annulées). */
+export async function ordersWithCodesSince(sinceIso: string): Promise<{ id: string; createdAt: string; codes: string[] }[]> {
+  const out: { id: string; createdAt: string; codes: string[] }[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < 30; page++) {
+    const data: any = await shopifyGraphql(
+      `query($after: String, $q: String) {
+        orders(first: 100, after: $after, query: $q, sortKey: CREATED_AT) {
+          pageInfo { hasNextPage endCursor }
+          nodes { legacyResourceId createdAt cancelledAt discountCodes }
+        }
+      }`,
+      { after, q: `created_at:>='${sinceIso}'` }
+    );
+    for (const o of data.orders.nodes) {
+      if (o.cancelledAt || !o.discountCodes?.length) continue;
+      out.push({ id: String(o.legacyResourceId), createdAt: o.createdAt, codes: o.discountCodes });
+    }
+    if (!data.orders.pageInfo.hasNextPage) break;
+    after = data.orders.pageInfo.endCursor;
+  }
+  return out;
+}
