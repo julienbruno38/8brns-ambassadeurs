@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { date, eur, fmt } from "@/lib/format";
-import { closeEvent, createEvent, decideApplication, decideProposal, markAttended } from "./actions";
+import { closeEvent, createEvent, decideApplication, decideProposal, markAttended, supportCompetition } from "./actions";
 
 function SupportFields({ defaultSupport }: { defaultSupport?: string }) {
   return (
@@ -24,6 +24,12 @@ export default async function EvenementsAdmin() {
     db.from("event_applications").select("*, influencers(full_name, instagram, followers, total_sales)").order("created_at"),
     db.from("event_proposals").select("*, influencers(full_name, instagram)").eq("status", "pending").order("created_at"),
   ]);
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: comps } = await db
+    .from("competitions")
+    .select("*, competition_entries(category, result, influencers(full_name, code)), competition_cheers(influencer_id)")
+    .gte("starts_on", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10))
+    .order("starts_on");
 
   return (
     <>
@@ -57,6 +63,38 @@ export default async function EvenementsAdmin() {
         </div>
       )}
 
+
+      <div className="card stack">
+        <h3>🏋️ Agenda de la team</h3>
+        <p className="small muted">Les compétitions où vont tes ambassadeurs. « Soutenir » la transforme en événement 8BRNS : toute la team est prévenue et peut postuler.</p>
+        {(comps ?? []).length === 0 ? <div className="small muted">Aucune compétition ajoutée pour le moment.</div> : (
+          <div className="scroll">
+            <table>
+              <thead><tr><th>Date</th><th>Compétition</th><th>Ambassadeurs</th><th>💪</th><th></th></tr></thead>
+              <tbody>
+                {(comps ?? []).map((c: any) => (
+                  <tr key={c.id} style={c.starts_on < today ? { opacity: 0.6 } : undefined}>
+                    <td>{date(c.starts_on)}</td>
+                    <td><b>{c.title}</b><div className="tiny muted">{[c.kind, c.place].filter(Boolean).join(" · ")}</div>{c.link && <a className="tiny" href={c.link} target="_blank" rel="noreferrer">lien</a>}</td>
+                    <td className="small">{c.competition_entries.map((e: any) => `${e.influencers?.full_name ?? ""}${e.category ? ` (${e.category})` : ""}${e.result ? ` : ${e.result}` : ""}`).join(", ")}</td>
+                    <td>{c.competition_cheers.length}</td>
+                    <td>
+                      {c.event_id ? <span className="tag ok">Soutenu</span> : c.starts_on >= today ? (
+                        <form action={supportCompetition} className="row">
+                          <input type="hidden" name="id" value={c.id} />
+                          <input name="offer" placeholder="Ce que tu offres" style={{ width: 150 }} aria-label="Ce que tu offres" />
+                          <button className="btn small">Soutenir</button>
+                        </form>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       <details className="card">
         <summary style={{ fontWeight: 700, cursor: "pointer" }}>+ Créer un événement</summary>
         <form action={createEvent} className="stack" style={{ marginTop: 14, maxWidth: 640 }}>
@@ -70,6 +108,7 @@ export default async function EvenementsAdmin() {
           <label className="field">Lien<input name="link" type="url" /></label>
           <label className="field">Prise en charge possible<input name="offer" placeholder="Inscription + 300 pts" /></label>
           <label className="field">Consignes<textarea name="instructions" placeholder="Porter la marque, publier 3 stories…" /></label>
+          <label className="row small"><input type="checkbox" name="notify" defaultChecked /> Prévenir tous les ambassadeurs par notification</label>
           <button className="btn">Publier l'événement</button>
         </form>
       </details>

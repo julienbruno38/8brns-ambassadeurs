@@ -34,3 +34,102 @@ export async function proposeEvent(form: FormData) {
   revalidatePath("/app/evenements");
   redirect("/app/evenements?propose=1");
 }
+
+/* ───────────── Agenda de la team ───────────── */
+
+const val = (f: FormData, k: string) => String(f.get(k) ?? "").trim() || null;
+const firstName = (n: string) => n.split(" ")[0];
+const dayFr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
+/** L'ambassadeur ajoute une compétition à laquelle il participe. */
+export async function addCompetition(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  const title = val(form, "title");
+  const starts_on = val(form, "starts_on");
+  if (!title || !starts_on) redirect("/app/evenements?ajouter=1&erreur=1");
+  let link = val(form, "link");
+  if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
+
+  // Même compétition déjà dans l'agenda (même nom, même date) : on rejoint simplement.
+  const { data: existing } = await db
+    .from("competitions")
+    .select("id")
+    .eq("starts_on", starts_on!)
+    .ilike("title", title!)
+    .maybeSingle();
+  let id = existing?.id as string | undefined;
+  if (!id) {
+    const { data: created } = await db
+      .from("competitions")
+      .insert({ created_by: inf.id, title, kind: val(form, "kind"), starts_on, place: val(form, "place"), link })
+      .select("id")
+      .single();
+    id = created!.id;
+  }
+  await db
+    .from("competition_entries")
+    .upsert({ competition_id: id, influencer_id: inf.id, category: val(form, "category") }, { onConflict: "competition_id,influencer_id" });
+
+  const { notifyTeam } = await import("@/lib/push");
+  await notifyTeam(
+    db,
+    { title: "La team en compét 💪", body: `${firstName(inf.full_name)} participe à ${title} le ${dayFr(starts_on!)}. Va l'encourager !`, url: "/app/evenements" },
+    inf.id
+  );
+  revalidatePath("/app/evenements");
+  redirect("/app/evenements?ajoute=1");
+}
+
+export async function joinCompetition(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  await db
+    .from("competition_entries")
+    .upsert({ competition_id: String(form.get("id")), influencer_id: inf.id, category: val(form, "category") }, { onConflict: "competition_id,influencer_id" });
+  revalidatePath("/app/evenements");
+}
+
+export async function leaveCompetition(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  const id = String(form.get("id"));
+  await db.from("competition_entries").delete().eq("competition_id", id).eq("influencer_id", inf.id);
+  // Plus personne et pas soutenue par la marque : on la retire de l'agenda.
+  const { count } = await db.from("competition_entries").select("influencer_id", { count: "exact", head: true }).eq("competition_id", id);
+  if (!count) await db.from("competitions").delete().eq("id", id).is("event_id", null);
+  revalidatePath("/app/evenements");
+}
+
+/** 💪 Encourager (ou retirer son encouragement). */
+export async function cheerCompetition(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  const id = String(form.get("id"));
+  const { data: mine } = await db.from("competition_cheers").select("competition_id").eq("competition_id", id).eq("influencer_id", inf.id).maybeSingle();
+  if (mine) {
+    await db.from("competition_cheers").delete().eq("competition_id", id).eq("influencer_id", inf.id);
+  } else {
+    await db.from("competition_cheers").insert({ competition_id: id, influencer_id: inf.id });
+    const [{ data: comp }, { data: runners }] = await Promise.all([
+      db.from("competitions").select("title").eq("id", id).single(),
+      db.from("competition_entries").select("influencer_id").eq("competition_id", id),
+    ]);
+    const { notify } = await import("@/lib/push");
+    await Promise.all(
+      (runners ?? [])
+        .filter((r) => r.influencer_id !== inf.id)
+        .map((r) => notify(db, r.influencer_id, { title: "💪 Allez !", body: `${firstName(inf.full_name)} t'encourage pour ${comp?.title ?? "ta compét"}`, url: "/app/evenements" }))
+    );
+  }
+  revalidatePath("/app/evenements");
+}
+
+export async function saveResult(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  const id = String(form.get("id"));
+  const result = val(form, "result");
+  await db.from("competition_entries").update({ result }).eq("competition_id", id).eq("influencer_id", inf.id);
+  if (result) {
+    const { data: comp } = await db.from("competitions").select("title").eq("id", id).single();
+    const { notifyTeam } = await import("@/lib/push");
+    await notifyTeam(db, { title: "Résultat 🏆", body: `${firstName(inf.full_name)} à ${comp?.title ?? "sa compét"} : ${result}`, url: "/app/evenements" }, inf.id);
+  }
+  revalidatePath("/app/evenements");
+}

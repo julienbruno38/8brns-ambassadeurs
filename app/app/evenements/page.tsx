@@ -2,11 +2,12 @@ import Link from "next/link";
 import { requireInfluencer } from "@/lib/auth";
 import { date } from "@/lib/format";
 import { applyToEvent, proposeEvent } from "./actions";
+import Agenda from "./Agenda";
 
 const STATUS: Record<string, string> = { pending: "Candidature envoyée", accepted: "Accepté·e", refused: "Pas retenu·e cette fois", attended: "Présence validée" };
 
-export default async function Evenements({ searchParams }: { searchParams: Promise<{ proposer?: string; propose?: string }> }) {
-  const { proposer, propose } = await searchParams;
+export default async function Evenements({ searchParams }: { searchParams: Promise<{ proposer?: string; propose?: string; ajouter?: string; ajoute?: string }> }) {
+  const { proposer, propose, ajouter, ajoute } = await searchParams;
   const { inf, db } = await requireInfluencer();
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: events }, { data: apps }, { data: props }] = await Promise.all([
@@ -18,7 +19,10 @@ export default async function Evenements({ searchParams }: { searchParams: Promi
   return (
     <div className="stack">
       <h2>Événements</h2>
-      <p className="small muted">Postule pour représenter 8BRNS, ou propose ton propre événement (CrossFit, HYROX, ATHX…).</p>
+      <Agenda db={db} me={inf.id} adding={!!ajouter} added={!!ajoute} />
+
+      <h3 style={{ marginTop: 8 }}>🎟️ Événements 8BRNS</h3>
+      <p className="small muted">Postule pour représenter 8BRNS, ou demande à la marque de te soutenir sur une compétition (inscription, hôtel, points…).</p>
       {propose && <div className="notice">Proposition envoyée. La marque te répond dans l'app.</div>}
 
       {proposer ? (
@@ -39,7 +43,7 @@ export default async function Evenements({ searchParams }: { searchParams: Promi
           </div>
         </form>
       ) : (
-        <Link href="/app/evenements?proposer=1" className="btn ghost" style={{ borderStyle: "dashed", borderWidth: 2 }}>+ Proposer un événement</Link>
+        <Link href="/app/evenements?proposer=1" className="btn ghost" style={{ borderStyle: "dashed", borderWidth: 2 }}>+ Demander un soutien à la marque</Link>
       )}
 
       {(events ?? []).length === 0 && <div className="card muted small">Aucun événement publié pour le moment.</div>}

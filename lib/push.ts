@@ -35,3 +35,13 @@ export async function notify(db: SupabaseClient, influencerId: string, msg: { ti
     console.error("Notification", e);
   }
 }
+
+/** Notifie tous les ambassadeurs actifs (sauf un éventuel). */
+export async function notifyTeam(db: SupabaseClient, msg: { title: string; body: string; url?: string }, exceptId?: string) {
+  try {
+    const { data } = await db.from("influencers").select("id").eq("status", "active");
+    await Promise.all((data ?? []).filter((i) => i.id !== exceptId).map((i) => notify(db, i.id, msg)));
+  } catch (e) {
+    console.error("Notification équipe", e);
+  }
+}
