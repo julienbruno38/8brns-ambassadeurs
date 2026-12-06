@@ -6,7 +6,7 @@ import Progress from "@/components/Progress";
 import MobileSetup from "@/components/MobileSetup";
 import { submitProof } from "./actions";
 
-const BAR_COLORS = ["#111", "#7BA000", "#D9822B", "#3A6FB0"];
+const BAR_COLORS = ["#111", "#C6A581", "#D9822B", "#3A6FB0"];
 
 export default async function Accueil() {
   const { inf, db } = await requireInfluencer();
