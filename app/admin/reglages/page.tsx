@@ -13,6 +13,8 @@ const LABELS: [string, string][] = [
   ["welcome_points", "Bon de bienvenue (points)"],
   ["customer_discount", "Remise clients avec un code (%)"],
   ["pending_days", "Points en attente (jours)"],
+  ["referral_points", "Bonus parrainage (points)"],
+  ["referral_sales", "Ventes du filleul pour le bonus"],
 ];
 
 export default async function Reglages() {

@@ -7,7 +7,7 @@ const TABS = [
   ["/app/classement", "Classement"],
   ["/app/boutique", "Boutique"],
   ["/app/evenements", "Événements"],
-  ["/app/profil", "Profil"],
+  ["/app/parrainage", "Parrainage"],
 ] as const;
 
 export default function TabBar() {
