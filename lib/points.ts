@@ -245,7 +245,8 @@ export async function challengeProgress(db: SupabaseClient, influencerId: string
     rank = (board ?? []).find((r: any) => r.influencer_id === influencerId)?.rank ?? null;
   }
 
-  return (challenges ?? []).map((c: Challenge) => {
+  // Parrainage retiré de l'app : on n'affiche plus les défis « filleuls ».
+  return (challenges ?? []).filter((c: Challenge) => c.metric !== "referrals").map((c: Challenge) => {
     const key = periodKey(c.period);
     const since = periodStart(c.period).getTime();
     const inPeriod = valid.filter((o) => new Date(o.created_at).getTime() >= since);
