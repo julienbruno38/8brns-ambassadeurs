@@ -4,6 +4,7 @@ import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type Level } from
 import { fmt, eur, date } from "@/lib/format";
 import Progress from "@/components/Progress";
 import MobileSetup from "@/components/MobileSetup";
+import { salesBoard } from "@/lib/leaderboard";
 import { submitProof } from "./actions";
 
 const BAR_COLORS = ["#111", "#C6A581", "#D9822B", "#3A6FB0"];
@@ -16,11 +17,11 @@ export default async function Accueil() {
     db.from("influencer_balances").select("*").eq("influencer_id", inf.id).single(),
     db.from("points_ledger").select("*").eq("influencer_id", inf.id).neq("status", "cancelled").order("created_at", { ascending: false }).limit(8),
     db.from("orders").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id).neq("status", "cancelled").gte("created_at", monthStart),
-    db.rpc("leaderboard", { p_period: "month" }),
+    salesBoard(db, inf.id, "month").then((data) => ({ data })),
     challengeProgress(db, inf.id),
   ]);
   const level = inf.level as Level;
-  const rank = (board ?? []).find((r: any) => r.influencer_id === inf.id)?.rank;
+  const rank = (board ?? []).find((r) => r.me)?.rank;
   const big = challenges.filter((c) => c.size === "grand");
   const small = challenges.filter((c) => c.size === "petit");
   const shareUrl = `${process.env.NEXT_PUBLIC_SHOP_URL}/discount/${inf.code}`;

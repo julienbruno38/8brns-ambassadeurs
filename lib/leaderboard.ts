@@ -23,54 +23,70 @@ export function levelProgress(total: number, s: Pick<Settings, "threshold_argent
   return Math.min(100, 66.6 + ((total - o) / o) * 33.4);
 }
 
-const nameOf = (handle: string | null, full: string) => {
-  const h = (handle ?? "").trim();
-  return h ? (h.startsWith("@") ? h : `@${h}`) : full.split(" ")[0];
-};
+/** Nom affiché : prénom + initiale du nom (« Louisiane P. »), jamais une URL ou un pseudo brut. */
+export function displayName(full: string) {
+  const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Ambassadeur";
+  const first = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+  return parts.length > 1 ? `${first} ${parts[parts.length - 1].charAt(0).toUpperCase()}.` : first;
+}
 
-/** Classement au nombre de ventes (« month » ou « all »), barre relative au premier. */
+/** Classe du premier au dernier ; à égalité, le rang est partagé seulement si tout est égal. */
+function rankRows<T extends { a: number; b: number }>(list: T[]) {
+  list.sort((x, y) => y.a - x.a || y.b - x.b);
+  return list.map((r, i) => ({ ...r, rank: i > 0 && list[i - 1].a === r.a && list[i - 1].b === r.b ? -1 : i + 1 }));
+}
+
+type Inf = { id: string; full_name: string; level: Level; total_sales: number };
+
+async function activeInfluencers(db: SupabaseClient): Promise<Inf[]> {
+  const { data } = await db.from("influencers").select("id, full_name, level, total_sales").eq("status", "active");
+  return (data ?? []).map((i: any) => ({ ...i, total_sales: Number(i.total_sales ?? 0) }));
+}
+
+function finalize<T extends { rank: number }>(rows: T[]) {
+  rows.forEach((r, i) => { if (r.rank === -1) r.rank = rows[i - 1].rank; });
+  return rows;
+}
+
+/** Classement au nombre de ventes (« month » ou « all »). À égalité de ventes : le CA cumulé départage. */
 export async function salesBoard(db: SupabaseClient, meId: string, period: "month" | "all"): Promise<BoardRow[]> {
-  const { data } = await db.rpc("leaderboard", { p_period: period });
-  const m = (data ?? []) as { rank: number; influencer_id: string; handle: string; level: Level; sales: number }[];
-  const max = Math.max(1, ...m.map((r) => Number(r.sales)));
-  return m.map((r) => ({
-    id: r.influencer_id,
-    rank: Number(r.rank),
-    name: r.handle.startsWith("@") || !r.handle.includes(" ") ? r.handle : r.handle.split(" ")[0],
-    initial: r.handle.replace("@", "").charAt(0).toUpperCase(),
-    level: r.level,
-    pct: (Number(r.sales) / max) * 100,
-    label: `${r.sales} vente${Number(r.sales) > 1 ? "s" : ""}`,
-    me: r.influencer_id === meId,
+  const [{ data }, infs] = await Promise.all([db.rpc("leaderboard", { p_period: period }), activeInfluencers(db)]);
+  const sales = new Map(((data ?? []) as { influencer_id: string; sales: number }[]).map((r) => [r.influencer_id, Number(r.sales)]));
+  const ranked = rankRows(infs.map((i) => ({ i, a: sales.get(i.id) ?? 0, b: i.total_sales })));
+  const max = Math.max(1, ...ranked.map((r) => r.a));
+  return finalize(ranked.map(({ i, a, rank }) => {
+    const name = displayName(i.full_name);
+    return {
+      id: i.id,
+      rank,
+      name,
+      initial: name.charAt(0),
+      level: i.level,
+      pct: a === 0 ? 0 : Math.max(3, (a / max) * 100),
+      label: `${a} vente${a > 1 ? "s" : ""}`,
+      me: i.id === meId,
+    };
   }));
 }
 
 /** Classement par progression sur l'échelle des niveaux (ventes cumulées depuis le début). */
 export async function levelsBoard(db: SupabaseClient, meId: string): Promise<BoardRow[]> {
-  const [s, { data: infs }] = await Promise.all([
-    getSettings(db),
-    db.from("influencers").select("id, full_name, instagram, level, total_sales").eq("status", "active"),
-  ]);
-  // Niveaux : progression sur l'échelle Bronze → Argent → Or, depuis le début.
-  const lv = (infs ?? [])
-    .map((i: any) => ({ i, p: levelProgress(Number(i.total_sales ?? 0), s) }))
-    .sort((a, b) => b.p - a.p);
-  const levelRows: BoardRow[] = lv.map(({ i, p }, idx) => {
-    const name = nameOf(i.instagram, i.full_name);
+  const [s, infs] = await Promise.all([getSettings(db), activeInfluencers(db)]);
+  const ranked = rankRows(infs.map((i) => ({ i, a: Math.round(levelProgress(i.total_sales, s) * 10), b: 0 })));
+  return finalize(ranked.map(({ i, a, rank }) => {
+    const name = displayName(i.full_name);
     return {
       id: i.id,
-      rank: idx > 0 && Math.abs(lv[idx - 1].p - p) < 0.01 ? -1 : idx + 1,
+      rank,
       name,
-      initial: name.replace("@", "").charAt(0).toUpperCase(),
+      initial: name.charAt(0),
       level: i.level,
-      pct: Math.max(2, p),
-      label: `${Math.round(p)} %`,
+      pct: Math.max(2, a / 10),
+      label: `${Math.round(a / 10)} %`,
       me: i.id === meId,
     };
-  });
-  // Ex aequo : même rang que la ligne précédente.
-  levelRows.forEach((r, idx) => { if (r.rank === -1) r.rank = levelRows[idx - 1].rank; });
-  return levelRows;
+  }));
 }
 
 export async function getBoards(db: SupabaseClient, meId: string) {
