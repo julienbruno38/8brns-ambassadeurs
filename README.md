@@ -40,7 +40,7 @@ Technique : Next.js 15, Supabase (base de données, connexion par e-mail, temps 
 Depuis 2026, les apps se créent dans le **Dev Dashboard** de Shopify (dev.shopify.com), et non plus dans l'admin de la boutique.
 
 1. Dans le Dev Dashboard : **Create app** > **Start from Dev Dashboard**, nommez-la « Ambassadeurs ».
-2. Dans la version de l'app, cochez ces accès (scopes) : `read_products`, `read_discounts`, `write_discounts`, `read_orders`, `read_draft_orders`, `write_draft_orders`. Publiez la version.
+2. Dans la version de l'app, cochez ces accès (scopes) : `read_products`, `read_discounts`, `write_discounts`, `read_orders`, `read_all_orders` (historique complet, utile pour importer les codes existants), `read_draft_orders`, `write_draft_orders`. Publiez la version.
 3. Installez l'app sur la boutique 8BRNS.
 4. Dans **Settings** de l'app, copiez le **Client ID** et le **Client secret**.
 
