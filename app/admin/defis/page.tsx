@@ -79,7 +79,7 @@ export default async function Defis() {
           <label className="field">Description (facultatif)<input name="description" /></label>
           <div className="grid2">
             <label className="field">Type<select name="size"><option value="petit">Petit</option><option value="grand">Grand</option></select></label>
-            <label className="field">Mesure<select name="metric">{Object.entries(METRICS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="field">Mesure<select name="metric">{Object.entries(METRICS).filter(([k]) => k !== "referrals").map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="field">Objectif<input name="target" inputMode="decimal" defaultValue="1" /></label>
             <label className="field">Période<select name="period">{Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="field">Points gagnés<input name="reward_points" inputMode="numeric" defaultValue="50" /></label>

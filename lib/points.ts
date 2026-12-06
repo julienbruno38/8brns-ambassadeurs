@@ -17,6 +17,9 @@ export type Settings = {
   referral_sales: number;
 };
 
+/** Parrainage : points pour le parrain quand la marque accepte son filleul (puis referral_points à referral_sales ventes, et c'est tout). */
+export const REFERRAL_ACCEPT_POINTS = 100;
+
 export type Level = "bronze" | "argent" | "or";
 export const LEVEL_LABEL: Record<Level, string> = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
@@ -245,7 +248,8 @@ export async function challengeProgress(db: SupabaseClient, influencerId: string
     rank = (board ?? []).find((r: any) => r.influencer_id === influencerId)?.rank ?? null;
   }
 
-  return (challenges ?? []).map((c: Challenge) => {
+  // Les défis « filleuls » sont remplacés par le bonus direct de parrainage (REFERRAL_ACCEPT_POINTS) : on les ignore.
+  return (challenges ?? []).filter((c: Challenge) => c.metric !== "referrals").map((c: Challenge) => {
     const key = periodKey(c.period);
     const since = periodStart(c.period).getTime();
     const inPeriod = valid.filter((o) => new Date(o.created_at).getTime() >= since);

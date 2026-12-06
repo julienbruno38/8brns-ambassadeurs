@@ -1,5 +1,5 @@
 import { requireInfluencer } from "@/lib/auth";
-import { getSettings } from "@/lib/points";
+import { getSettings, REFERRAL_ACCEPT_POINTS } from "@/lib/points";
 
 export default async function Parrainage() {
   const { inf, db } = await requireInfluencer();
@@ -16,7 +16,14 @@ export default async function Parrainage() {
   return (
     <div className="stack">
       <h2>Parrainage</h2>
-      <p className="muted">Invite des créateurs. Quand un filleul atteint {s.referral_sales} ventes, tu gagnes {s.referral_points} points.</p>
+      <p className="muted">
+        Tu connais un sportif qui pourrait représenter 8BRNS ? Envoie-lui ton lien pour qu'il dépose sa candidature.
+      </p>
+      <div className="card stack" style={{ gap: 4 }}>
+        <div><b>+{REFERRAL_ACCEPT_POINTS} points</b> quand la marque accepte ton filleul</div>
+        <div><b>+{s.referral_points} points</b> quand il atteint {s.referral_sales} ventes avec son code</div>
+        <div className="tiny muted">Ensuite c'est à lui de jouer : ses ventes lui rapportent ses propres points.</div>
+      </div>
       <div className="card dark stack" style={{ gap: 8 }}>
         <div className="tiny muted">Ton lien d'invitation</div>
         <div className="display" style={{ color: "var(--accent)", wordBreak: "break-all" }}>{link}</div>
@@ -25,9 +32,9 @@ export default async function Parrainage() {
       {(filleuls ?? []).length === 0 && <div className="card small muted">Personne pour l'instant. Partage ton lien !</div>}
       {(filleuls ?? []).map((f, i) => (
         <div key={f.id} className="card row between">
-          <span>{f.instagram || f.full_name}</span>
+          <span>{f.full_name}</span>
           <span className={f.referral_rewarded ? "ok" : "muted"} style={{ fontWeight: 600 }}>
-            {f.status !== "active" ? "En attente de validation" : f.referral_rewarded ? `+${s.referral_points} pts gagnés` : `${counts[i]} / ${s.referral_sales} ventes`}
+            {f.status === "refused" ? "Non retenu·e" : f.status !== "active" ? "En attente de validation" : f.referral_rewarded ? `+${REFERRAL_ACCEPT_POINTS + s.referral_points} pts gagnés ✓` : `+${REFERRAL_ACCEPT_POINTS} pts · ${counts[i]} / ${s.referral_sales} ventes`}
           </span>
         </div>
       ))}

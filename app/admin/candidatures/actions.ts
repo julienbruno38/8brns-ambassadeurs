@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { evaluateChallenges, getSettings, normalizeCode } from "@/lib/points";
+import { evaluateChallenges, getSettings, normalizeCode, REFERRAL_ACCEPT_POINTS } from "@/lib/points";
+import { notify } from "@/lib/push";
 import { codeExistsInShop, createInfluencerCode, shopifyConfigured } from "@/lib/shopify";
 
 export async function createInvite(form: FormData) {
@@ -50,6 +51,30 @@ export async function acceptCandidate(form: FormData) {
     kind: "welcome",
     label: `Bon de bienvenue (${s.welcome_points / s.points_per_euro} €)`,
   });
+
+  // Parrainage : 100 points pour le parrain dès que son filleul est accepté (une seule fois).
+  if (inf.referred_by && inf.status !== "active") {
+    const { data: already } = await db
+      .from("points_ledger")
+      .select("id")
+      .eq("influencer_id", inf.referred_by)
+      .eq("kind", "referral")
+      .eq("label", `Parrainage : ${inf.full_name} accepté·e`)
+      .maybeSingle();
+    if (!already) {
+      await db.from("points_ledger").insert({
+        influencer_id: inf.referred_by,
+        delta: REFERRAL_ACCEPT_POINTS,
+        kind: "referral",
+        label: `Parrainage : ${inf.full_name} accepté·e`,
+      });
+      await notify(db, inf.referred_by, {
+        title: `Parrainage : +${REFERRAL_ACCEPT_POINTS} pts`,
+        body: `${inf.full_name.split(" ")[0]} rejoint la team 8BRNS grâce à toi !`,
+        url: "/app/parrainage",
+      });
+    }
+  }
 
   // E-mail de bienvenue avec le lien de connexion
   const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`;
