@@ -49,7 +49,19 @@ export default async function Dashboard() {
               <tr key={i.id}>
                 <td><b>{i.full_name}</b><div className="tiny muted">{i.instagram}</div></td>
                 <td>{i.code ?? <span className="muted">à choisir</span>}</td>
-                <td>{LEVEL_LABEL[i.level as Level]} · {rateFor(i.level as Level, s)} %</td>
+                <td style={{ minWidth: 170 }}>
+                  {(() => {
+                    const total = Number(i.total_sales ?? 0);
+                    const next = total < Number(s.threshold_argent) ? { name: "Argent", at: Number(s.threshold_argent) } : total < Number(s.threshold_or) ? { name: "Or", at: Number(s.threshold_or) } : null;
+                    return (
+                      <>
+                        <b>{LEVEL_LABEL[i.level as Level]}</b> · {rateFor(i.level as Level, s)} %
+                        <div className="tiny muted">{next ? `${eur(total)} / ${eur(next.at)} · encore ${eur(next.at - total)} pour ${next.name}` : `${eur(total)} · niveau max`}</div>
+                        <div className="bar" style={{ height: 6, marginTop: 4 }}><div style={{ width: `${next ? Math.min(100, (total / next.at) * 100) : 100}%`, background: "var(--accent)" }} /></div>
+                      </>
+                    );
+                  })()}
+                </td>
                 <td>{sales}</td>
                 <td>{eur(ca)}</td>
                 <td>{eur(earnedEur)}</td>
