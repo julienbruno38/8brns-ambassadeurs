@@ -1,0 +1,201 @@
+import "server-only";
+import crypto from "node:crypto";
+
+const domain = () => process.env.SHOPIFY_STORE_DOMAIN!;
+const version = () => process.env.SHOPIFY_API_VERSION || "2025-10";
+
+export function shopifyConfigured() {
+  return Boolean(
+    process.env.SHOPIFY_STORE_DOMAIN &&
+      (process.env.SHOPIFY_ADMIN_TOKEN || (process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET))
+  );
+}
+
+let cachedToken: { value: string; expiresAt: number } | null = null;
+
+/**
+ * Jeton d'accès à l'API Admin.
+ * - App créée dans le Dev Dashboard Shopify : jeton obtenu avec l'ID client et le secret (valable 24 h, renouvelé ici).
+ * - Ancienne app personnalisée créée dans l'admin : jeton fixe SHOPIFY_ADMIN_TOKEN.
+ */
+async function accessToken() {
+  if (process.env.SHOPIFY_ADMIN_TOKEN) return process.env.SHOPIFY_ADMIN_TOKEN;
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.value;
+  const res = await fetch(`https://${domain()}/admin/oauth/access_token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: process.env.SHOPIFY_CLIENT_ID!,
+      client_secret: process.env.SHOPIFY_CLIENT_SECRET!,
+    }),
+    cache: "no-store",
+  });
+  const json = await res.json();
+  if (!res.ok || !json.access_token) throw new Error(`Shopify : jeton refusé (${JSON.stringify(json)})`);
+  cachedToken = { value: json.access_token, expiresAt: Date.now() + Number(json.expires_in ?? 86399) * 1000 };
+  return cachedToken.value;
+}
+
+/** Appel à l'API Admin GraphQL de Shopify. */
+export async function shopifyGraphql<T = any>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  const res = await fetch(`https://${domain()}/admin/api/${version()}/graphql.json`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Shopify-Access-Token": await accessToken(),
+    },
+    body: JSON.stringify({ query, variables }),
+    cache: "no-store",
+  });
+  const json = await res.json();
+  if (!res.ok || json.errors) {
+    throw new Error(`Shopify : ${JSON.stringify(json.errors ?? json)}`);
+  }
+  return json.data as T;
+}
+
+function assertNoUserErrors(errors: { message: string }[] | undefined, what: string) {
+  if (errors && errors.length) throw new Error(`${what} : ${errors.map((e) => e.message).join(", ")}`);
+}
+
+/** Crée le code promo de l'ambassadeur (remise client en %, utilisable sans limite). */
+export async function createInfluencerCode(code: string, percent: number, influencerName: string) {
+  const data = await shopifyGraphql(
+    `mutation($input: DiscountCodeBasicInput!) {
+      discountCodeBasicCreate(basicCodeDiscount: $input) {
+        codeDiscountNode { id }
+        userErrors { field message }
+      }
+    }`,
+    {
+      input: {
+        title: `Ambassadeur ${influencerName} (${code})`,
+        code,
+        startsAt: new Date().toISOString(),
+        context: { all: "ALL" },
+        customerGets: { value: { percentage: percent / 100 }, items: { all: true } },
+        appliesOncePerCustomer: false,
+        combinesWith: { shippingDiscounts: true, orderDiscounts: false, productDiscounts: false },
+        tags: ["ambassadeur"],
+      },
+    }
+  );
+  assertNoUserErrors(data.discountCodeBasicCreate.userErrors, "Création du code promo");
+  return data.discountCodeBasicCreate.codeDiscountNode.id as string;
+}
+
+/** Vérifie qu'aucune réduction n'utilise déjà ce code dans la boutique. */
+export async function codeExistsInShop(code: string) {
+  const data = await shopifyGraphql(
+    `query($code: String!) { codeDiscountNodeByCode(code: $code) { id } }`,
+    { code }
+  );
+  return Boolean(data.codeDiscountNodeByCode);
+}
+
+export type ShopProduct = {
+  id: string;
+  title: string;
+  image: string | null;
+  variants: { id: string; title: string; price: number; available: boolean }[];
+};
+
+/** Catalogue de la boutique (produits actifs). */
+export async function listProducts(): Promise<ShopProduct[]> {
+  const data = await shopifyGraphql(
+    `query {
+      products(first: 100, query: "status:active", sortKey: TITLE) {
+        nodes {
+          id title
+          featuredMedia { preview { image { url(transform: { maxWidth: 600 }) } } }
+          variants(first: 30) { nodes { id title price availableForSale } }
+        }
+      }
+    }`
+  );
+  return data.products.nodes.map((p: any) => ({
+    id: p.id,
+    title: p.title,
+    image: p.featuredMedia?.preview?.image?.url ?? null,
+    variants: p.variants.nodes.map((v: any) => ({
+      id: v.id,
+      title: v.title,
+      price: Number(v.price),
+      available: v.availableForSale,
+    })),
+  }));
+}
+
+/** Prix actuels des variantes demandées (pour ne jamais faire confiance au navigateur). */
+export async function getVariants(ids: string[]) {
+  const data = await shopifyGraphql(
+    `query($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id title price availableForSale product { title } } } }`,
+    { ids }
+  );
+  return (data.nodes as any[]).filter(Boolean).map((v) => ({
+    id: v.id as string,
+    title: `${v.product.title}${v.title !== "Default Title" ? " – " + v.title : ""}`,
+    price: Number(v.price),
+    available: Boolean(v.availableForSale),
+  }));
+}
+
+/** Crée et valide une commande payée à 100 % en points, livraison offerte en point relais. */
+export async function createPointsOrder(args: {
+  email: string;
+  firstName: string;
+  lastName: string;
+  address1: string;
+  zip: string;
+  city: string;
+  phone?: string | null;
+  relayPoint: string;
+  lines: { variantId: string; quantity: number }[];
+  note: string;
+}) {
+  const created = await shopifyGraphql(
+    `mutation($input: DraftOrderInput!) {
+      draftOrderCreate(input: $input) { draftOrder { id } userErrors { field message } }
+    }`,
+    {
+      input: {
+        email: args.email,
+        note: `${args.note}\nPoint relais choisi : ${args.relayPoint}`,
+        tags: ["ambassadeur", "paye-en-points"],
+        lineItems: args.lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+        appliedDiscount: { title: "Points ambassadeur", value: 100, valueType: "PERCENTAGE" },
+        shippingLine: { title: "Point relais (offert)", priceWithCurrency: { amount: "0", currencyCode: "EUR" } },
+        shippingAddress: {
+          firstName: args.firstName,
+          lastName: args.lastName,
+          address1: args.address1,
+          zip: args.zip,
+          city: args.city,
+          countryCode: "FR",
+          phone: args.phone ?? undefined,
+        },
+        customAttributes: [{ key: "Point relais", value: args.relayPoint }],
+      },
+    }
+  );
+  assertNoUserErrors(created.draftOrderCreate.userErrors, "Création de la commande");
+  const completed = await shopifyGraphql(
+    `mutation($id: ID!) {
+      draftOrderComplete(id: $id) { draftOrder { order { id name } } userErrors { field message } }
+    }`,
+    { id: created.draftOrderCreate.draftOrder.id }
+  );
+  assertNoUserErrors(completed.draftOrderComplete.userErrors, "Validation de la commande");
+  return completed.draftOrderComplete.draftOrder.order as { id: string; name: string };
+}
+
+/** Vérifie la signature d'un webhook Shopify. */
+export function verifyWebhook(rawBody: string, hmacHeader: string | null) {
+  const secret = process.env.SHOPIFY_WEBHOOK_SECRET || process.env.SHOPIFY_CLIENT_SECRET;
+  if (!secret || !hmacHeader) return false;
+  const digest = crypto.createHmac("sha256", secret).update(rawBody, "utf8").digest("base64");
+  const a = Buffer.from(digest);
+  const b = Buffer.from(hmacHeader);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}

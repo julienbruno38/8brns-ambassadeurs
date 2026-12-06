@@ -1,0 +1,133 @@
+import { requireAdmin } from "@/lib/auth";
+import { date, eur, fmt } from "@/lib/format";
+import { closeEvent, createEvent, decideApplication, decideProposal, markAttended } from "./actions";
+
+function SupportFields({ defaultSupport }: { defaultSupport?: string }) {
+  return (
+    <>
+      <select name="support" defaultValue={defaultSupport ?? "Points uniquement"} aria-label="Prise en charge">
+        <option>Points uniquement</option>
+        <option>Inscription</option>
+        <option>Inscription + hôtel</option>
+        <option>Hôtel</option>
+      </select>
+      <input name="support_cost" inputMode="decimal" placeholder="Coût payé (€)" style={{ width: 130 }} aria-label="Coût payé en euros" />
+      <input name="points" inputMode="numeric" placeholder="Points offerts" style={{ width: 120 }} aria-label="Points offerts" />
+    </>
+  );
+}
+
+export default async function EvenementsAdmin() {
+  const { db } = await requireAdmin();
+  const [{ data: events }, { data: apps }, { data: proposals }] = await Promise.all([
+    db.from("events").select("*").order("starts_on", { ascending: false }).limit(30),
+    db.from("event_applications").select("*, influencers(full_name, instagram, followers, total_sales)").order("created_at"),
+    db.from("event_proposals").select("*, influencers(full_name, instagram)").eq("status", "pending").order("created_at"),
+  ]);
+
+  return (
+    <>
+      <h1>Événements</h1>
+
+      {(proposals ?? []).length > 0 && (
+        <div className="card stack">
+          <h3>Propositions des influenceurs</h3>
+          {(proposals ?? []).map((p: any) => (
+            <div key={p.id} className="stack" style={{ gap: 8, borderTop: "1px solid #ECE8E0", paddingTop: 10 }}>
+              <div>
+                <b>{p.title} · {date(p.starts_on)}{p.place ? ` · ${p.place}` : ""}</b>
+                <div className="small muted">
+                  Proposé par {p.influencers?.full_name} {p.influencers?.instagram} · demande : {p.ask || "non précisée"}
+                  {p.cost_estimate ? ` · ${eur(Number(p.cost_estimate))}` : ""}
+                </div>
+                {p.why && <div className="small">{p.why}</div>}
+                {p.link && <a className="small" href={p.link} target="_blank" rel="noreferrer">{p.link}</a>}
+              </div>
+              <div className="row">
+                <form action={decideProposal} className="row">
+                  <input type="hidden" name="id" value={p.id} />
+                  <input type="hidden" name="decision" value="accept" />
+                  <SupportFields />
+                  <button className="btn">Accepter</button>
+                </form>
+                <form action={decideProposal}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="decision" value="refuse" /><button className="btn ghost">Refuser</button></form>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <details className="card">
+        <summary style={{ fontWeight: 700, cursor: "pointer" }}>+ Créer un événement</summary>
+        <form action={createEvent} className="stack" style={{ marginTop: 14, maxWidth: 640 }}>
+          <label className="field">Nom<input name="title" required placeholder="HYROX Paris" /></label>
+          <div className="grid2">
+            <label className="field">Date<input name="starts_on" type="date" required /></label>
+            <label className="field">Type<input name="kind" placeholder="CrossFit, HYROX, ATHX, salon…" /></label>
+            <label className="field">Lieu<input name="place" /></label>
+            <label className="field">Places<input name="spots" inputMode="numeric" /></label>
+          </div>
+          <label className="field">Lien<input name="link" type="url" /></label>
+          <label className="field">Prise en charge possible<input name="offer" placeholder="Inscription + 300 pts" /></label>
+          <label className="field">Consignes<textarea name="instructions" placeholder="Porter la marque, publier 3 stories…" /></label>
+          <button className="btn">Publier l'événement</button>
+        </form>
+      </details>
+
+      {(events ?? []).map((e: any) => {
+        const list = (apps ?? []).filter((a: any) => a.event_id === e.id);
+        const picked = list.filter((a: any) => ["accepted", "attended"].includes(a.status)).length;
+        return (
+          <div key={e.id} className="card stack">
+            <div className="row between">
+              <div>
+                <h3>{e.title}</h3>
+                <div className="small muted">
+                  {date(e.starts_on)}{e.place ? ` · ${e.place}` : ""}{e.kind ? ` · ${e.kind}` : ""} · {picked}{e.spots ? ` / ${e.spots}` : ""} sélectionné(s)
+                  {e.status === "closed" ? " · fermé" : ""}
+                </div>
+              </div>
+              {e.status === "open" && <form action={closeEvent}><input type="hidden" name="id" value={e.id} /><button className="btn ghost small">Fermer les candidatures</button></form>}
+            </div>
+            {list.length === 0 ? <div className="small muted">Aucune candidature.</div> : (
+              <div className="scroll">
+                <table>
+                  <thead><tr><th>Candidat</th><th>Abonnés</th><th>CA généré</th><th>Demande</th><th>Décision</th></tr></thead>
+                  <tbody>
+                    {list.map((a: any) => (
+                      <tr key={a.id}>
+                        <td><b>{a.influencers?.full_name}</b><div className="tiny muted">{a.influencers?.instagram}</div></td>
+                        <td>{a.influencers?.followers ? fmt(a.influencers.followers) : "–"}</td>
+                        <td>{eur(Number(a.influencers?.total_sales ?? 0))}</td>
+                        <td>{a.ask || "–"}{a.already_going ? " · y va déjà" : ""}</td>
+                        <td>
+                          {a.status === "pending" ? (
+                            <div className="row">
+                              <form action={decideApplication} className="row">
+                                <input type="hidden" name="id" value={a.id} /><input type="hidden" name="decision" value="accept" />
+                                <SupportFields />
+                                <button className="btn small">Sélectionner</button>
+                              </form>
+                              <form action={decideApplication}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="decision" value="refuse" /><button className="btn ghost small">Refuser</button></form>
+                            </div>
+                          ) : a.status === "accepted" ? (
+                            <div className="row">
+                              <span className="small">{a.support} · {eur(Number(a.support_cost))}{a.points ? ` · ${a.points} pts` : ""}</span>
+                              <form action={markAttended}><input type="hidden" name="id" value={a.id} /><button className="btn small accent">Présence validée</button></form>
+                            </div>
+                          ) : (
+                            <span className={`tag ${a.status === "attended" ? "ok" : "bad"}`}>{a.status === "attended" ? "Présent·e, points crédités" : "Refusé"}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}

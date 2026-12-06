@@ -1,0 +1,93 @@
+import { requireAdmin } from "@/lib/auth";
+import { createChallenge, reviewProof, toggleChallenge } from "./actions";
+
+const METRICS: Record<string, string> = {
+  profile_complete: "Profil complet",
+  first_sale: "Première vente",
+  sales_count: "Nombre de ventes",
+  weekend_sale: "Vente le week-end",
+  basket_over: "Panier client au-dessus de (€)",
+  distinct_customers: "Clients différents",
+  referrals: "Filleuls acceptés",
+  sales_amount: "CA cumulé (€)",
+  rank_top: "Classement du mois (top N)",
+  events: "Participations à des événements",
+  manual: "Preuve validée par la marque",
+};
+const PERIODS: Record<string, string> = { once: "Une fois", week: "Chaque semaine", month: "Chaque mois", cumul: "Cumul" };
+
+export default async function Defis() {
+  const { db } = await requireAdmin();
+  const [{ data: challenges }, { data: completions }, { data: proofs }] = await Promise.all([
+    db.from("challenges").select("*").order("size", { ascending: false }).order("sort"),
+    db.from("challenge_completions").select("challenge_id, status"),
+    db.from("challenge_completions").select("*, challenges(title, reward_points), influencers(full_name, instagram)").eq("status", "submitted").order("created_at"),
+  ]);
+
+  return (
+    <>
+      <h1>Défis</h1>
+      <p className="muted">Beaucoup de petits défis faciles, plus quelques grands. Les défis de ventes se valident tout seuls ; ceux avec preuve attendent votre validation.</p>
+
+      {(proofs ?? []).length > 0 && (
+        <div className="card stack">
+          <h3>{proofs!.length} preuve(s) à valider</h3>
+          {(proofs ?? []).map((p: any) => (
+            <div key={p.id} className="row between" style={{ borderTop: "1px solid #ECE8E0", paddingTop: 10 }}>
+              <div>
+                <b>{p.influencers?.full_name}</b> {p.influencers?.instagram} · {p.challenges?.title} (+{p.challenges?.reward_points} pts)
+                <div><a className="small" href={p.proof_url} target="_blank" rel="noreferrer">{p.proof_url}</a></div>
+              </div>
+              <div className="row">
+                <form action={reviewProof}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="decision" value="refuse" /><button className="btn ghost small">Refuser</button></form>
+                <form action={reviewProof}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="decision" value="accept" /><button className="btn small accent">Valider</button></form>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card scroll" style={{ padding: 0 }}>
+        <table>
+          <thead><tr><th>Défi</th><th>Type</th><th>Mesure</th><th>Objectif</th><th>Période</th><th>Récompense</th><th>Réussi</th><th></th></tr></thead>
+          <tbody>
+            {(challenges ?? []).map((c: any) => (
+              <tr key={c.id} style={{ opacity: c.active ? 1 : 0.5 }}>
+                <td><b>{c.title}</b>{c.description && <div className="tiny muted">{c.description}</div>}</td>
+                <td>{c.size === "grand" ? "Grand" : "Petit"}</td>
+                <td>{METRICS[c.metric]}</td>
+                <td>{c.target}</td>
+                <td>{PERIODS[c.period]}</td>
+                <td>{c.reward_text || `${c.reward_points} pts`}</td>
+                <td>{(completions ?? []).filter((x: any) => x.challenge_id === c.id && x.status === "done").length} fois</td>
+                <td>
+                  <form action={toggleChallenge}>
+                    <input type="hidden" name="id" value={c.id} /><input type="hidden" name="active" value={String(!c.active)} />
+                    <button className="btn ghost small">{c.active ? "Désactiver" : "Activer"}</button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <details className="card">
+        <summary style={{ fontWeight: 700, cursor: "pointer" }}>+ Créer un défi</summary>
+        <form action={createChallenge} className="stack" style={{ marginTop: 14, maxWidth: 640 }}>
+          <label className="field">Titre<input name="title" required placeholder="2 ventes un dimanche" /></label>
+          <label className="field">Description (facultatif)<input name="description" /></label>
+          <div className="grid2">
+            <label className="field">Type<select name="size"><option value="petit">Petit</option><option value="grand">Grand</option></select></label>
+            <label className="field">Mesure<select name="metric">{Object.entries(METRICS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="field">Objectif<input name="target" inputMode="decimal" defaultValue="1" /></label>
+            <label className="field">Période<select name="period">{Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="field">Points gagnés<input name="reward_points" inputMode="numeric" defaultValue="50" /></label>
+            <label className="field">Ou récompense en texte<input name="reward_text" placeholder="Hoodie exclusif" /></label>
+          </div>
+          <button className="btn">Créer le défi</button>
+        </form>
+      </details>
+    </>
+  );
+}

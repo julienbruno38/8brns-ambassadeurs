@@ -1,0 +1,9 @@
+{
+  "name": "8BRNS Ambassadeurs",
+  "short_name": "8BRNS",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#F4F2EE",
+  "theme_color": "#111111",
+  "icons": []
+}

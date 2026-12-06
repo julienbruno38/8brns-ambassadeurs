@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/cron/liberer-points", "schedule": "0 4 * * *" }]
+}
