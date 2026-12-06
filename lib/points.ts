@@ -49,7 +49,8 @@ export function normalizeCode(raw: string) {
 /** Recalcule le CA cumulé et le niveau d'un ambassadeur. */
 export async function refreshLevel(db: SupabaseClient, influencerId: string, s: Settings) {
   const { data } = await db.from("orders").select("amount, refunded, status").eq("influencer_id", influencerId);
-  const total = (data ?? [])
+  const { data: inf } = await db.from("influencers").select("imported_sales").eq("id", influencerId).single();
+  const total = Number(inf?.imported_sales ?? 0) + (data ?? [])
     .filter((o) => o.status !== "cancelled")
     .reduce((sum, o) => sum + Number(o.amount) - Number(o.refunded), 0);
   const level = levelFor(total, s);

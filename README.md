@@ -70,7 +70,7 @@ Ce script crée 3 webhooks : commande payée, remboursement et annulation. Chaqu
 
 ### 5. Notifications sur téléphone
 
-Générez une paire de clés une seule fois avec `npx web-push generate-vapid-keys`. Copiez-les dans `NEXT_PUBLIC_VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` sur Vercel, puis exécutez aussi `supabase/migrations/0002_notifications.sql` et `supabase/migrations/0003_candidature.sql` dans Supabase (SQL Editor).
+Générez une paire de clés une seule fois avec `npx web-push generate-vapid-keys`. Copiez-les dans `NEXT_PUBLIC_VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` sur Vercel, puis exécutez aussi `supabase/migrations/0002_notifications.sql` , `supabase/migrations/0003_candidature.sql` et `supabase/migrations/0004_import_shopify.sql` dans Supabase (SQL Editor).
 
 ### 6. Page publique sur Shopify
 

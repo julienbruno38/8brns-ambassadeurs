@@ -25,7 +25,9 @@ export async function POST(request: NextRequest) {
     if (topic === "orders/paid" || topic === "orders/create") {
       const tags = String(payload.tags ?? "");
       if (tags.includes("paye-en-points")) return NextResponse.json({ ok: true, ignored: "commande en points" });
-      const codes: string[] = (payload.discount_codes ?? []).map((d: any) => normalizeCode(String(d.code)));
+      // Code tel quel (codes importés, ex. LOU__COACHING) et version simplifiée (codes créés par l'app)
+      const raw: string[] = (payload.discount_codes ?? []).map((d: any) => String(d.code).trim().toUpperCase());
+      const codes = [...new Set([...raw, ...raw.map((c) => normalizeCode(c))])];
       if (!codes.length) return NextResponse.json({ ok: true, ignored: "sans code" });
       const { data: match } = await db.from("influencers").select("code").in("code", codes).limit(1).maybeSingle();
       if (!match) return NextResponse.json({ ok: true, ignored: "code non ambassadeur" });

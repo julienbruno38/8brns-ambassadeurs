@@ -198,3 +198,68 @@ export function verifyWebhook(rawBody: string, hmacHeader: string | null) {
   const b = Buffer.from(hmacHeader);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+
+export type ShopCode = {
+  id: string;
+  title: string;
+  code: string;
+  status: string;
+  percent: number | null;
+  uses: number;
+  sales: number | null; // CA généré avec le code depuis sa création (null si Shopify ne le fournit pas)
+};
+
+const CODE_FIELDS = (withSales: boolean) => `
+  id
+  discount {
+    __typename
+    ... on DiscountCodeBasic {
+      title status asyncUsageCount
+      ${withSales ? "totalSales { amount }" : ""}
+      codes(first: 1) { nodes { code } }
+      customerGets { value { ... on DiscountPercentage { percentage } } }
+    }
+  }`;
+
+/** Tous les codes promo « classiques » (pourcentage ou montant) de la boutique, avec leurs ventes. */
+export async function listShopCodes(): Promise<ShopCode[]> {
+  const run = async (withSales: boolean) => {
+    const out: ShopCode[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < 20; page++) {
+      const data: any = await shopifyGraphql(
+        `query($after: String) {
+          discountNodes(first: 100, after: $after, query: "method:code", sortKey: TITLE) {
+            pageInfo { hasNextPage endCursor }
+            nodes { ${CODE_FIELDS(withSales)} }
+          }
+        }`,
+        { after }
+      );
+      for (const n of data.discountNodes.nodes) {
+        const d = n.discount;
+        if (d?.__typename !== "DiscountCodeBasic") continue;
+        const code = d.codes?.nodes?.[0]?.code;
+        if (!code) continue;
+        out.push({
+          id: n.id,
+          title: d.title,
+          code,
+          status: d.status,
+          percent: d.customerGets?.value?.percentage != null ? Math.round(d.customerGets.value.percentage * 100) : null,
+          uses: Number(d.asyncUsageCount ?? 0),
+          sales: withSales && d.totalSales ? Number(d.totalSales.amount) : null,
+        });
+      }
+      if (!data.discountNodes.pageInfo.hasNextPage) break;
+      after = data.discountNodes.pageInfo.endCursor;
+    }
+    return out;
+  };
+  try {
+    return await run(true);
+  } catch (e) {
+    if (String((e as Error).message).includes("totalSales")) return run(false);
+    throw e;
+  }
+}
