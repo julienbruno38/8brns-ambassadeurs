@@ -1,5 +1,6 @@
 import { requireInfluencer } from "@/lib/auth";
 import { updateProfile } from "../actions";
+import MobileSetup from "@/components/MobileSetup";
 
 export default async function Profil({ searchParams }: { searchParams: Promise<{ manque?: string }> }) {
   const { manque } = await searchParams;
@@ -22,6 +23,7 @@ export default async function Profil({ searchParams }: { searchParams: Promise<{
         {f("relay_point", "Point relais préféré (nom et adresse)")}
         <button className="btn block">Enregistrer</button>
       </form>
+      <MobileSetup always />
       <p className="small muted">Code promo : <b>{inf.code}</b> · e-mail : {inf.email}</p>
       <form action="/auth/deconnexion" method="post"><button className="btn ghost block">Se déconnecter</button></form>
     </div>
