@@ -36,6 +36,16 @@ export default async function Accueil() {
         <Link href="/app/profil" className="pill" aria-label="Mon profil">{inf.code}</Link>
       </div>
 
+      {!(inf.size_top && inf.address1 && inf.zip && inf.city && inf.relay_point) && (
+        <Link href="/app/profil" className="card row between" style={{ textDecoration: "none", color: "inherit", border: "2px solid var(--accent)" }}>
+          <div>
+            <b>👕 Complète ton profil</b>
+            <div className="small muted">Tailles, adresse et point relais : indispensables pour dépenser tes points.{challenges.find((c) => c.metric === "profile_complete" && !c.done) ? ` +${challenges.find((c) => c.metric === "profile_complete")!.reward_points} pts offerts !` : ""}</div>
+          </div>
+          <span className="pill">Go</span>
+        </Link>
+      )}
+
       <MobileSetup />
 
       <div className="card dark stack">
