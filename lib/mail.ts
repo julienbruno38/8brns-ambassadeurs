@@ -112,10 +112,11 @@ export function refusalEmail(opts: { fullName: string; note?: string }) {
   const first = esc(opts.fullName.split(" ")[0] || opts.fullName);
   const note = opts.note?.trim();
   const inner = `
-<tr><td style="padding:18px 30px 4px;font-size:24px;line-height:1.25;font-weight:bold">Merci pour ta candidature, ${first}</td></tr>
-${p("On a pris le temps de lire ta candidature au programme ambassadeurs 8BRNS, merci pour ta motivation.")}
-${p("Pour le moment, on ne peut pas te proposer de rejoindre la team. Ce n'est pas un non définitif : le programme évolue, et tu peux tout à fait repostuler plus tard.")}
+<tr><td style="padding:18px 30px 4px;font-size:24px;line-height:1.25;font-weight:bold">Merci pour ta candidature, ${first} 🖤</td></tr>
+${p("On a bien reçu ta demande pour rejoindre le programme ambassadeurs 8BRNS, et on tenait à te remercier sincèrement pour ta motivation et le temps que tu as pris pour nous écrire.")}
+${p("Pour le moment, on ne peut pas donner suite, mais ta candidature ne part pas aux oubliettes : <b>on la garde bien au chaud</b> et on reviendra vers toi dès que l'occasion se présentera.")}
 ${note ? p(`<i>${esc(note).replace(/\n/g, "<br>")}</i>`) : ""}
-${p("En attendant, on reste en contact sur les réseaux et sur les compét 💪<br><br><b>La team 8BRNS</b>")}`;
-  return { subject: "Ta candidature au programme ambassadeurs 8BRNS", html: layout(inner) };
+${p("En attendant, on serait ravis de te croiser sur un stand lors d'une compét ou d'un événement : passe nous dire bonjour, ce sera avec plaisir qu'on prendra le temps d'échanger 💪")}
+${p("<br>À très vite,<br><b>La team 8BRNS</b>")}`;
+  return { subject: "Merci pour ta candidature 8BRNS 🖤", html: layout(inner) };
 }
