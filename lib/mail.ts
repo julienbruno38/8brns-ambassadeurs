@@ -47,7 +47,12 @@ const li = (items: string[]) =>
 const button = (label: string, href: string) =>
   `<tr><td style="padding:18px 30px 6px"><a href="${href}" style="display:inline-block;background:${ACCENT};color:#111;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 26px;border-radius:12px">${label}</a></td></tr>`;
 
-export function welcomeEmail(opts: { fullName: string; email: string; code: string; welcome: boolean; s: Settings }) {
+const gift = (icon: string, title: string, text: string) =>
+  `<tr><td style="padding:6px 30px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#1d1a16;border:1px solid #3a3128;border-radius:14px"><tr>
+<td valign="top" style="width:56px;padding:16px 0 16px 16px;font-size:30px;line-height:1">${icon}</td>
+<td style="padding:14px 16px 14px 8px"><div style="font-size:17px;font-weight:bold;color:${ACCENT}">${title}</div><div style="font-size:14px;line-height:1.5;color:#d9d4cb;margin-top:4px">${text}</div></td></tr></table></td></tr>`;
+
+export function welcomeEmail(opts: { fullName: string; email: string; code: string; welcome: boolean; tshirt?: boolean; s: Settings }) {
   const { s } = opts;
   const first = esc(opts.fullName.split(" ")[0] || opts.fullName);
   const code = esc(opts.code);
@@ -61,7 +66,7 @@ ${h("Ton code perso")}
 <tr><td style="padding:6px 30px"><div style="border:2px solid ${ACCENT};border-radius:14px;padding:16px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:3px;color:${ACCENT}">${code}</div></td></tr>
 ${p(`Avec ce code, ta communauté profite de <b>−${s.customer_discount} %</b> sur tout le site <a href="${shop()}" style="color:${ACCENT}">8bornes.com</a>. Partage-le en story, en bio, en légende : chaque commande passée avec ton code compte pour toi.`)}
 
-${opts.welcome ? `${h("Ton cadeau de bienvenue")}${p(`On t'offre <b>${welcomeEur} € en points</b> (${s.welcome_points} points), déjà crédités sur ton compte. Utilise-les pour choisir tes premières tenues 8BRNS.`)}` : ""}
+${opts.welcome || opts.tshirt ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${welcomeEur} € offerts en points`, `${s.welcome_points} points déjà crédités sur ton compte, pour choisir tes premières tenues 8BRNS.`) : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter fièrement les couleurs de la team. On te contacte très vite pour ta taille.") : ""}` : ""}
 
 ${h("Comment tu gagnes des tenues")}
 ${li([

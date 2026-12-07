@@ -85,7 +85,7 @@ export async function acceptCandidate(form: FormData) {
   if (mailConfigured()) {
     const { error: ce } = await db.auth.admin.createUser({ email: inf.email, email_confirm: true, user_metadata: { full_name: inf.full_name } });
     if (ce && !/already|registered|exists/i.test(ce.message)) console.error("createUser", ce.message);
-    const mail = welcomeEmail({ fullName: inf.full_name, email: inf.email, code, welcome: form.get("welcome") === "on", s });
+    const mail = welcomeEmail({ fullName: inf.full_name, email: inf.email, code, welcome: form.get("welcome") === "on", tshirt: form.get("tshirt") === "on", s });
     sent = await sendMail({ email: inf.email, name: inf.full_name }, mail.subject, mail.html);
   }
   if (!sent) {
