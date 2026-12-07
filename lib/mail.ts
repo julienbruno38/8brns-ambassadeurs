@@ -113,8 +113,8 @@ export function refusalEmail(opts: { fullName: string; note?: string }) {
   const note = opts.note?.trim();
   const inner = `
 <tr><td style="padding:18px 30px 4px;font-size:24px;line-height:1.25;font-weight:bold">Merci pour ta candidature, ${first} 🖤</td></tr>
-${p("On a bien reçu ta candidature au programme ambassadeurs 8BRNS, merci pour ta motivation et pour le temps que tu as pris pour nous écrire.")}
-${p("Au vu du nombre de demandes que nous recevons, nous ne pouvons pas accueillir tout le monde dans la team pour le moment. On garde ta candidature bien au chaud et on reviendra vers toi si l'occasion se présente.")}
+${p("On a bien reçu ta candidature au programme ambassadeurs 8BRNS, et on te remercie pour ta motivation et pour le temps que tu as pris pour nous écrire.")}
+${p("On la garde précieusement au chaud et on ne manquera pas de revenir vers toi.")}
 ${note ? p(`<i>${esc(note).replace(/\n/g, "<br>")}</i>`) : ""}
 ${p("Au plaisir de se croiser sur un stand et d'échanger ensemble 💪")}
 ${p("<br><b>La team 8BRNS</b>")}`;
