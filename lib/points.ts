@@ -227,7 +227,7 @@ export function periodKey(period: Challenge["period"]) {
   return "toujours";
 }
 
-export type ChallengeProgress = Challenge & { value: number; done: boolean; submitted: boolean; periodKey: string };
+export type ChallengeProgress = Challenge & { value: number; done: boolean; submitted: boolean; refused: boolean; periodKey: string };
 
 /** Calcule la progression de chaque défi actif pour un ambassadeur. */
 export async function challengeProgress(db: SupabaseClient, influencerId: string): Promise<ChallengeProgress[]> {
@@ -290,7 +290,7 @@ export async function challengeProgress(db: SupabaseClient, influencerId: string
     let done = completion?.status === "done";
     if (c.metric === "rank_top") done = rank !== null && rank <= c.target && valid.length > 0;
     else if (c.metric !== "manual" && !done) done = value >= c.target;
-    return { ...c, value, done, submitted: completion?.status === "submitted", periodKey: key };
+    return { ...c, value, done, submitted: completion?.status === "submitted", refused: completion?.status === "refused", periodKey: key };
   });
 }
 

@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { parseProof, signedProofUrls } from "@/lib/proofs";
 import { createChallenge, reviewProof, toggleChallenge } from "./actions";
 
 const METRICS: Record<string, string> = {
@@ -24,6 +25,14 @@ export default async function Defis() {
     db.from("challenge_completions").select("*, challenges(title, reward_points), influencers(full_name, instagram)").eq("status", "submitted").order("created_at"),
   ]);
 
+  // Captures envoyées : liens temporaires pour les afficher ici.
+  const shown = await Promise.all(
+    (proofs ?? []).map(async (p: any) => {
+      const { links, files } = parseProof(p.proof_url);
+      return { ...p, links, images: await signedProofUrls(db, files) };
+    })
+  );
+
   return (
     <>
       <h1>Défis</h1>
@@ -32,11 +41,21 @@ export default async function Defis() {
       {(proofs ?? []).length > 0 && (
         <div className="card stack">
           <h3>{proofs!.length} preuve(s) à valider</h3>
-          {(proofs ?? []).map((p: any) => (
+          {shown.map((p: any) => (
             <div key={p.id} className="row between" style={{ borderTop: "1px solid #ECE8E0", paddingTop: 10 }}>
               <div>
                 <b>{p.influencers?.full_name}</b> {p.influencers?.instagram} · {p.challenges?.title} (+{p.challenges?.reward_points} pts)
-                <div><a className="small" href={p.proof_url} target="_blank" rel="noreferrer">{p.proof_url}</a></div>
+                {p.links.map((l: string) => <div key={l}><a className="small" href={l} target="_blank" rel="noreferrer">{l}</a></div>)}
+                {p.images.length > 0 && (
+                  <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                    {p.images.map((src: string, i: number) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`Capture ${i + 1}`} style={{ width: 90, height: 120, objectFit: "cover", borderRadius: 8, border: "1px solid #ECE8E0" }} />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="row">
                 <form action={reviewProof}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="decision" value="refuse" /><button className="btn ghost small">Refuser</button></form>

@@ -5,7 +5,7 @@ import { fmt, eur, date } from "@/lib/format";
 import Progress from "@/components/Progress";
 import MobileSetup from "@/components/MobileSetup";
 import { currentMonthKey, salesBoard } from "@/lib/leaderboard";
-import { submitProof } from "./actions";
+import ProofForm from "@/components/ProofForm";
 
 const BAR_COLORS = ["#111", "#C6A581", "#D9822B", "#3A6FB0"];
 
@@ -93,19 +93,13 @@ export default async function Accueil() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, color: c.done ? "#555" : "#111" }}>{c.title}</div>
                 <div className="tiny muted">
-                  {c.done ? "Réussi" : c.submitted ? "Envoyé, en attente de validation" : c.metric === "manual" ? c.description ?? "À faire" : `${fmt(Math.min(c.value, c.target))} / ${fmt(c.target)}`}
+                  {c.done ? "Réussi" : c.submitted ? "⏳ Preuve envoyée, en attente de validation" : c.refused ? "Preuve refusée : renvoie-en une autre" : c.metric === "manual" ? c.description ?? "Envoie une capture d'écran" : `${fmt(Math.min(c.value, c.target))} / ${fmt(c.target)}`}
                   {c.period === "week" ? " · cette semaine" : c.period === "month" ? " · ce mois" : ""}
                 </div>
               </div>
               <b className="small">+{c.reward_points}</b>
             </div>
-            {c.metric === "manual" && !c.done && !c.submitted && (
-              <form action={submitProof} className="row" style={{ flexWrap: "nowrap" }}>
-                <input type="hidden" name="challenge_id" value={c.id} />
-                <input name="proof_url" type="url" required placeholder="Lien de la publication ou capture" style={{ flex: 1, padding: "9px 10px" }} />
-                <button className="btn small">Envoyer</button>
-              </form>
-            )}
+            {c.metric === "manual" && !c.done && !c.submitted && <ProofForm challengeId={c.id} refused={c.refused} />}
           </div>
         ))}
       </div>

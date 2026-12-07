@@ -37,6 +37,8 @@ export async function reviewProof(form: FormData) {
   if (ok && ch?.reward_points > 0) {
     await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: ch.reward_points, kind: "challenge", label: `Défi réussi : ${ch.title}` });
     await notify(db, c.influencer_id, { title: `Défi validé : +${ch.reward_points} pts`, body: ch.title });
+  } else if (!ok) {
+    await notify(db, c.influencer_id, { title: "Preuve à renvoyer", body: `${ch?.title ?? "Défi"} : ta preuve n'a pas été validée, tu peux en envoyer une autre.` });
   }
   revalidatePath("/admin", "layout");
 }
