@@ -46,6 +46,7 @@ export async function acceptCandidate(form: FormData) {
     .from("influencers")
     .update({ status: "active", accepted_at: new Date().toISOString(), code, shopify_discount_id: discountId })
     .eq("id", id);
+  if (form.get("tshirt") === "on") await db.from("influencers").update({ tshirt_gift: true }).eq("id", id); // migration 0007
   if (form.get("welcome") === "on") {
     await db.from("points_ledger").insert({
       influencer_id: id,

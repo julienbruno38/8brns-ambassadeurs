@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   ["/admin", "Tableau de bord"],
+  ["/admin/ambassadeurs", "Ambassadeurs"],
   ["/admin/candidatures", "Candidatures"],
   ["/admin/ajouter", "Ajouter un ambassadeur"],
   ["/admin/import", "Importer depuis Shopify"],

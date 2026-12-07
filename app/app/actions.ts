@@ -68,6 +68,8 @@ export async function updateProfile(form: FormData) {
       relay_point: v("relay_point"),
     })
     .eq("id", inf.id);
+  // Taille de T-shirt oversize (colonne ajoutée par la migration 0007 ; ignorée si absente)
+  if (form.has("size_tshirt")) await db.from("influencers").update({ size_tshirt: v("size_tshirt") }).eq("id", inf.id);
   await evaluateChallenges(db, inf.id);
   revalidatePath("/app", "layout");
 }

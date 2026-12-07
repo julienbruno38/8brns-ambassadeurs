@@ -66,7 +66,7 @@ ${h("Ton code perso")}
 <tr><td style="padding:6px 30px"><div style="border:2px solid ${ACCENT};border-radius:14px;padding:16px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:3px;color:${ACCENT}">${code}</div></td></tr>
 ${p(`Avec ce code, ta communauté profite de <b>−${s.customer_discount} %</b> sur tout le site <a href="${shop()}" style="color:${ACCENT}">8bornes.com</a>. Partage-le en story, en bio, en légende : chaque commande passée avec ton code compte pour toi.`)}
 
-${opts.welcome || opts.tshirt ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${welcomeEur} € offerts en points`, `${s.welcome_points} points déjà crédités sur ton compte, pour choisir tes premières tenues 8BRNS.`) : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter fièrement les couleurs de la team. On te contacte très vite pour ta taille.") : ""}` : ""}
+${opts.welcome || opts.tshirt ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${welcomeEur} € offerts en points`, `${s.welcome_points} points déjà crédités sur ton compte, pour choisir tes premières tenues 8BRNS.`) : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter fièrement les couleurs de la team. Indique ta taille de T-shirt (coupe oversize) dans ton profil de l'app, et on s'occupe du reste.") : ""}` : ""}
 
 ${h("Comment tu gagnes des tenues")}
 ${li([

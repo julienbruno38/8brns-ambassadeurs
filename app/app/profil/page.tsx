@@ -1,6 +1,7 @@
 import { requireInfluencer } from "@/lib/auth";
 import { updateProfile } from "../actions";
 import MobileSetup from "@/components/MobileSetup";
+import { TSHIRT_SIZES } from "@/lib/sizes";
 
 export default async function Profil({ searchParams }: { searchParams: Promise<{ manque?: string }> }) {
   const { manque } = await searchParams;
@@ -17,7 +18,16 @@ export default async function Profil({ searchParams }: { searchParams: Promise<{
         {f("phone", "Téléphone", { type: "tel" })}
         <div className="grid2">{f("instagram", "Instagram")}{f("tiktok", "TikTok")}</div>
         <div className="grid2">{f("size_top", "Taille haut")}{f("size_bottom", "Taille bas")}</div>
-        {f("size_shoes", "Pointure")}
+        <div className="grid2">
+          {f("size_shoes", "Pointure")}
+          <label className="field">
+            Taille T-shirt (oversize)
+            <select name="size_tshirt" defaultValue={(inf as any).size_tshirt ?? ""}>
+              <option value="">Choisir</option>
+              {TSHIRT_SIZES.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
         {f("address1", "Adresse")}
         <div className="grid2">{f("zip", "Code postal")}{f("city", "Ville")}</div>
         {f("relay_point", "Point relais préféré (nom et adresse)")}
