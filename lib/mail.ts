@@ -104,7 +104,7 @@ ${li([
   "Lance-toi sur un premier défi.",
   "Ajoute tes prochaines compét dans l'agenda de la team.",
 ])}
-${p("<br>À très vite sur les compét et sur les réseaux 💪<br><b>La team 8BRNS</b>")}`;
+${p("<br>À très vite sur les compét et sur les réseaux 💪<br><b>Julien</b><br><span style=\"color:#8c877e\">8BRNS</span>")}`;
   return { subject: `Bienvenue dans la team 8BRNS, ${opts.fullName.split(" ")[0]} 🖤`, html: layout(inner) };
 }
 
