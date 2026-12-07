@@ -111,3 +111,7 @@ npm install
 cp .env.example .env.local   # puis remplir
 npm run dev
 ```
+
+## E-mails de bienvenue et de refus (Brevo)
+Les e-mails complets de bienvenue (acceptation) et de refus passent par l'API Brevo.
+Variable Vercel : `BREVO_API_KEY` (Brevo › SMTP & API › Clés API). Sans cette clé, l'app envoie l'invitation Supabase simple et aucun e-mail de refus.
