@@ -23,6 +23,7 @@ async function shrink(file: File): Promise<File> {
 
 export default function ProofForm({ challengeId, refused }: { challengeId: string; refused?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [link, setLink] = useState("");
@@ -56,21 +57,32 @@ export default function ProofForm({ challengeId, refused }: { challengeId: strin
       const res = await submitProof(fd);
       if (!res.ok) return setError(res.message ?? "Envoi impossible, réessaie.");
       setOpen(false);
+      setSent(true);
       router.refresh();
     });
   }
 
+  const fileInput = <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { setOpen(true); pick(e.target.files); }} />;
+
+  if (sent) return <div className="notice small">✅ Bien reçu ! 8BRNS valide sous 48 h, tes points arriveront ici.</div>;
+
   if (!open) {
     return (
-      <button type="button" className="btn small" onClick={() => setOpen(true)} style={{ alignSelf: "flex-start" }}>
-        {refused ? "📸 Renvoyer une preuve" : "📸 Envoyer ma preuve"}
-      </button>
+      <div className="stack" style={{ gap: 6, alignItems: "flex-start" }}>
+        {fileInput}
+        <button type="button" className="btn small" onClick={() => input.current?.click()}>
+          {refused ? "📸 Renvoyer une capture" : "📸 Envoyer ma capture"}
+        </button>
+        <button type="button" className="tiny muted" onClick={() => setOpen(true)} style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", cursor: "pointer" }}>
+          ou envoyer un lien
+        </button>
+      </div>
     );
   }
 
   return (
     <div className="stack" style={{ gap: 10, background: "var(--bg)", borderRadius: 12, padding: 12 }}>
-      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => pick(e.target.files)} />
+      {fileInput}
       {files.length < MAX_FILES && (
         <button type="button" className="btn ghost small" onClick={() => input.current?.click()}>
           {files.length ? "+ Ajouter une autre capture" : "Choisir une capture d'écran"}
@@ -92,7 +104,7 @@ export default function ProofForm({ challengeId, refused }: { challengeId: strin
       <div className="row">
         <button type="button" className="btn ghost small" onClick={() => setOpen(false)} disabled={pending}>Annuler</button>
         <button type="button" className="btn small accent" onClick={send} disabled={pending} style={{ flex: 1 }}>
-          {pending ? "Envoi en cours…" : "Envoyer"}
+          {pending ? "Envoi en cours…" : files.length ? `Envoyer ${files.length > 1 ? `mes ${files.length} captures` : "ma capture"}` : "Envoyer"}
         </button>
       </div>
     </div>
