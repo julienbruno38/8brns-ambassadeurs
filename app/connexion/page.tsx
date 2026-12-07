@@ -50,7 +50,7 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
           <form action={sendMagicLink} className="stack">
             <label className="field">
               Ton e-mail
-              <input name="email" type="email" required autoComplete="email" />
+              <input name="email" type="email" required autoComplete="email" defaultValue={email ?? ""} />
             </label>
             <button className="btn block">Recevoir mon code de connexion</button>
           </form>

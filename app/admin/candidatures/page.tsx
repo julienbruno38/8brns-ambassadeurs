@@ -4,11 +4,13 @@ import { date, fmt } from "@/lib/format";
 import { acceptCandidate, createInvite, refuseCandidate } from "./actions";
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
 import { normalizeCode } from "@/lib/points";
+import { mailConfigured } from "@/lib/mail";
 
 export default async function Candidatures({ searchParams }: { searchParams: Promise<{ lien?: string; erreur?: string }> }) {
   const { lien, erreur } = await searchParams;
   const { db } = await requireAdmin();
   const s = await getSettings(db);
+  const mailOk = mailConfigured();
   const [{ data: pending }, { data: invites }] = await Promise.all([
     db.from("influencers").select("*").eq("status", "pending").order("created_at"),
     db.from("invites").select("*").is("used_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(10),
@@ -70,7 +72,21 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
               </div>
             ))}
           <div className="row" style={{ justifyContent: "flex-end", alignItems: "flex-end", flexWrap: "wrap" }}>
-            <form action={refuseCandidate}><input type="hidden" name="id" value={c.id} /><button className="btn ghost">Refuser</button></form>
+            <details className="small">
+              <summary className="btn ghost" style={{ listStyle: "none", cursor: "pointer" }}>Refuser…</summary>
+              <form action={refuseCandidate} className="stack" style={{ marginTop: 8, minWidth: 260 }}>
+                <input type="hidden" name="id" value={c.id} />
+                {mailOk ? (
+                  <>
+                    <label className="row small" style={{ gap: 6 }}><input type="checkbox" name="mail" defaultChecked /> Envoyer un e-mail de refus sympa</label>
+                    <textarea name="note" rows={3} placeholder="Petit mot perso (facultatif)" />
+                  </>
+                ) : (
+                  <span className="tiny muted">Aucun e-mail ne sera envoyé (envoi d'e-mails pas encore activé).</span>
+                )}
+                <button className="btn ghost">Confirmer le refus</button>
+              </form>
+            </details>
             <form action={acceptCandidate} className="row" style={{ alignItems: "flex-end" }}>
               <input type="hidden" name="id" value={c.id} />
               <label className="field small">

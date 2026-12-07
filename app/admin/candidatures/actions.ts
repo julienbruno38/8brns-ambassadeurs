@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { evaluateChallenges, getSettings, normalizeCode, REFERRAL_ACCEPT_POINTS } from "@/lib/points";
 import { notify } from "@/lib/push";
+import { mailConfigured, refusalEmail, sendMail, welcomeEmail } from "@/lib/mail";
 import { codeExistsInShop, createInfluencerCode, shopifyConfigured } from "@/lib/shopify";
 
 export async function createInvite(form: FormData) {
@@ -78,12 +79,21 @@ export async function acceptCandidate(form: FormData) {
     }
   }
 
-  // E-mail de bienvenue avec le lien de connexion
+  // E-mail de bienvenue complet (Brevo). Sans clé Brevo : invitation Supabase classique.
   const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`;
-  const { error } = await db.auth.admin.inviteUserByEmail(inf.email, { redirectTo, data: { full_name: inf.full_name } });
-  if (error) {
-    // Compte déjà existant : on envoie simplement un lien de connexion
-    await db.auth.signInWithOtp({ email: inf.email, options: { emailRedirectTo: redirectTo } });
+  let sent = false;
+  if (mailConfigured()) {
+    const { error: ce } = await db.auth.admin.createUser({ email: inf.email, email_confirm: true, user_metadata: { full_name: inf.full_name } });
+    if (ce && !/already|registered|exists/i.test(ce.message)) console.error("createUser", ce.message);
+    const mail = welcomeEmail({ fullName: inf.full_name, email: inf.email, code, welcome: form.get("welcome") === "on", s });
+    sent = await sendMail({ email: inf.email, name: inf.full_name }, mail.subject, mail.html);
+  }
+  if (!sent) {
+    const { error } = await db.auth.admin.inviteUserByEmail(inf.email, { redirectTo, data: { full_name: inf.full_name } });
+    if (error) {
+      // Compte déjà existant : on envoie simplement un lien de connexion
+      await db.auth.signInWithOtp({ email: inf.email, options: { emailRedirectTo: redirectTo } });
+    }
   }
   await evaluateChallenges(db, id);
   revalidatePath("/admin", "layout");
@@ -91,6 +101,13 @@ export async function acceptCandidate(form: FormData) {
 
 export async function refuseCandidate(form: FormData) {
   const { db } = await requireAdmin();
-  await db.from("influencers").update({ status: "refused" }).eq("id", String(form.get("id"))).eq("status", "pending");
+  const id = String(form.get("id"));
+  const { data: inf } = await db.from("influencers").select("full_name,email,status").eq("id", id).single();
+  if (!inf || inf.status !== "pending") return;
+  await db.from("influencers").update({ status: "refused" }).eq("id", id).eq("status", "pending");
+  if (form.get("mail") === "on" && inf.email) {
+    const mail = refusalEmail({ fullName: inf.full_name, note: String(form.get("note") ?? "") });
+    await sendMail({ email: inf.email, name: inf.full_name }, mail.subject, mail.html);
+  }
   revalidatePath("/admin", "layout");
 }
