@@ -104,6 +104,7 @@ export default async function Defis() {
             <label className="field">Points gagnés<input name="reward_points" inputMode="numeric" defaultValue="50" /></label>
             <label className="field">Ou récompense en texte<input name="reward_text" placeholder="Hoodie exclusif" /></label>
           </div>
+          <label className="row small" style={{ gap: 6 }}><input type="checkbox" name="notify" defaultChecked /> 🔔 Prévenir la team (notification sur le téléphone)</label>
           <button className="btn">Créer le défi</button>
         </form>
       </details>

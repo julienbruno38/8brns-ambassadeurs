@@ -18,6 +18,12 @@ export async function createChallenge(form: FormData) {
     reward_text: v("reward_text"),
     sort: 100,
   });
+  if (form.get("notify") === "on") {
+    const { notifyTeam } = await import("@/lib/push");
+    const pts = Math.round(Number(v("reward_points") ?? 0)) || 0;
+    const reward = pts > 0 ? ` · +${pts} pts` : v("reward_text") ? ` · ${v("reward_text")}` : "";
+    await notifyTeam(db, { title: `🔥 Nouveau défi : ${v("title")}${reward}`, body: v("description") ?? "Va voir dans l'app et lance-toi !", url: "/app" });
+  }
   revalidatePath("/admin/defis");
 }
 
