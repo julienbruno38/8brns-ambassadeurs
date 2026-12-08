@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { parseProof, signedProofUrls } from "@/lib/proofs";
-import { createChallenge, reviewProof, toggleChallenge } from "./actions";
+import { createChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
 
 const METRICS: Record<string, string> = {
   profile_complete: "Profil complet",
@@ -17,7 +17,8 @@ const METRICS: Record<string, string> = {
 };
 const PERIODS: Record<string, string> = { once: "Une fois", week: "Chaque semaine", month: "Chaque mois", cumul: "Cumul" };
 
-export default async function Defis() {
+export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
+  const { test } = await searchParams;
   const { db } = await requireAdmin();
   const [{ data: challenges }, { data: completions }, { data: proofs }] = await Promise.all([
     db.from("challenges").select("*").order("size", { ascending: false }).order("sort"),
@@ -36,6 +37,9 @@ export default async function Defis() {
   return (
     <>
       <h1>Défis</h1>
+      {test === "ok" && <div className="notice">📱 Notification de test envoyée sur ton téléphone.</div>}
+      {test === "pasabonne" && <div className="error">Ton compte de test n'a pas encore activé les notifications : ouvre l'app ambassadeur sur ton téléphone (installée sur l'écran d'accueil), connecte-toi avec ton compte JULIEN10 et accepte les notifications, puis réessaie.</div>}
+      {test === "aucun" && <div className="error">Aucun compte ambassadeur de test trouvé (JULIEN10).</div>}
       <p className="muted">Beaucoup de petits défis faciles, plus quelques grands. Les défis de ventes se valident tout seuls ; ceux avec preuve attendent votre validation.</p>
 
       {(proofs ?? []).length > 0 && (
@@ -106,6 +110,10 @@ export default async function Defis() {
           </div>
           <label className="row small" style={{ gap: 6 }}><input type="checkbox" name="notify" defaultChecked /> 🔔 Prévenir la team (notification sur le téléphone)</label>
           <button className="btn">Créer le défi</button>
+        </form>
+        <form action={testChallengeNotification} className="row" style={{ marginTop: 12 }}>
+          <button className="btn ghost small">📱 M'envoyer une notification de test</button>
+          <span className="tiny muted">Envoyée seulement à ton compte ambassadeur de test, pas à la team.</span>
         </form>
       </details>
     </>

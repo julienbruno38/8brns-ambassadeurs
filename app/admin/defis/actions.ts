@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { adminEmails, requireAdmin } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { notify } from "@/lib/push";
 
 export async function createChallenge(form: FormData) {
@@ -47,4 +48,18 @@ export async function reviewProof(form: FormData) {
     await notify(db, c.influencer_id, { title: "Preuve à renvoyer", body: `${ch?.title ?? "Défi"} : ta preuve n'a pas été validée, tu peux en envoyer une autre.` });
   }
   revalidatePath("/admin", "layout");
+}
+
+/** Envoie un exemple de notification « nouveau défi » seulement au compte ambassadeur de test de la marque (JULIEN10 ou e-mail admin). */
+export async function testChallengeNotification() {
+  const { db, user } = await requireAdmin();
+  const emails = [user.email, ...adminEmails()].filter(Boolean).map((e) => String(e).toLowerCase());
+  const { data: infs } = await db.from("influencers").select("id, email, code").eq("status", "active");
+  const targets = (infs ?? []).filter((i: any) => i.code === "JULIEN10" || emails.includes(String(i.email).toLowerCase()));
+  if (targets.length === 0) redirect("/admin/defis?test=aucun");
+  const { count } = await db.from("push_subscriptions").select("id", { count: "exact", head: true }).in("influencer_id", targets.map((t: any) => t.id));
+  for (const t of targets) {
+    await notify(db, t.id, { title: "🔥 Nouveau défi : 2 ventes ce week-end · +50 pts", body: "Exemple de notification envoyé depuis ton back-office.", url: "/app" });
+  }
+  redirect(`/admin/defis?test=${count ? "ok" : "pasabonne"}`);
 }
