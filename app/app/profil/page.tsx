@@ -2,10 +2,13 @@ import { requireInfluencer } from "@/lib/auth";
 import { updateProfile } from "../actions";
 import MobileSetup from "@/components/MobileSetup";
 import { TSHIRT_SIZES } from "@/lib/sizes";
+import PhotoInput from "@/components/PhotoInput";
+import { photoUrl } from "@/lib/photos";
 
 export default async function Profil({ searchParams }: { searchParams: Promise<{ manque?: string }> }) {
   const { manque } = await searchParams;
-  const { inf } = await requireInfluencer();
+  const { inf, db } = await requireInfluencer();
+  const photo = await photoUrl(db, inf.id);
   const f = (name: string, label: string, extra: Record<string, string> = {}) => (
     <label className="field">{label}<input name={name} defaultValue={(inf as any)[name] ?? ""} {...extra} /></label>
   );
@@ -14,6 +17,7 @@ export default async function Profil({ searchParams }: { searchParams: Promise<{
       <h2>Mon profil</h2>
       {manque && <div className="error">Ajoute ton adresse et ton point relais pour commander.</div>}
       <form action={updateProfile} className="stack">
+        <PhotoInput label="Ta photo" current={photo} />
         {f("full_name", "Nom et prénom")}
         {f("phone", "Téléphone", { type: "tel" })}
         <div className="grid2">{f("instagram", "Instagram")}{f("tiktok", "TikTok")}</div>

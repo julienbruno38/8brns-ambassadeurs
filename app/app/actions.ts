@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireInfluencer } from "@/lib/auth";
 import { evaluateChallenges, periodKey, type Challenge } from "@/lib/points";
 import { ensureBucket, fileLine, PROOF_BUCKET } from "@/lib/proofs";
+import { savePhoto } from "@/lib/photos";
 
 /**
  * L'ambassadeur envoie la preuve d'un défi : un lien et/ou des captures d'écran (déjà réduites sur le téléphone).
@@ -73,6 +74,7 @@ export async function updateProfile(form: FormData) {
     })
     .eq("id", inf.id);
   // Taille de T-shirt oversize (colonne ajoutée par la migration 0007 ; ignorée si absente)
+  await savePhoto(db, inf.id, form.get("photo"));
   if (form.has("size_tshirt")) await db.from("influencers").update({ size_tshirt: v("size_tshirt") }).eq("id", inf.id);
   await evaluateChallenges(db, inf.id);
   revalidatePath("/app", "layout");

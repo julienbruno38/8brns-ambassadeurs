@@ -6,6 +6,7 @@ import { date, eur, fmt } from "@/lib/format";
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
 import { TSHIRT_SIZES } from "@/lib/sizes";
 import { saveAmbassadorAdmin } from "../actions";
+import { photoUrl } from "@/lib/photos";
 
 const STATUS: Record<string, string> = { active: "Actif", paused: "En pause", pending: "Candidature en attente", refused: "Refusé" };
 
@@ -22,6 +23,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
     db.from("points_ledger").select("*").eq("influencer_id", id).order("created_at", { ascending: false }).limit(10),
     i.referred_by ? db.from("influencers").select("id, full_name").eq("id", i.referred_by).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const [photo, photoDl] = await Promise.all([photoUrl(db, i.id), photoUrl(db, i.id, true)]);
   const age = ageFrom(i.birth_date);
   const socials: [string, string][] = [];
   const all = { instagram: i.instagram, tiktok: i.tiktok, ...(i.socials ?? {}) } as Record<string, string | null>;
@@ -36,7 +38,20 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
     <>
       <p className="small"><Link href="/admin/ambassadeurs">← Tous les ambassadeurs</Link></p>
       <div className="row between">
-        <h1 style={{ margin: 0 }}>{i.full_name}</h1>
+        <div className="row" style={{ gap: 14 }}>
+          {photo ? (
+            <a href={photo} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt={i.full_name} style={{ width: 84, height: 84, borderRadius: 42, objectFit: "cover" }} />
+            </a>
+          ) : (
+            <div style={{ width: 84, height: 84, borderRadius: 42, background: "#E9E5DC", display: "grid", placeItems: "center", fontSize: 12 }} className="muted">pas de photo</div>
+          )}
+          <div>
+            <h1 style={{ margin: 0 }}>{i.full_name}</h1>
+            {photoDl && <a className="small" href={photoDl}>Télécharger la photo</a>}
+          </div>
+        </div>
         <span className="tag">{STATUS[i.status] ?? i.status}</span>
       </div>
       {ok && <div className="notice">Fiche enregistrée.</div>}

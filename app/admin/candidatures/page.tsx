@@ -5,6 +5,7 @@ import { acceptCandidate, createInvite, refuseCandidate } from "./actions";
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
 import { normalizeCode } from "@/lib/points";
 import { mailConfigured } from "@/lib/mail";
+import { photoUrls } from "@/lib/photos";
 
 export default async function Candidatures({ searchParams }: { searchParams: Promise<{ lien?: string; erreur?: string }> }) {
   const { lien, erreur } = await searchParams;
@@ -16,6 +17,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
     db.from("invites").select("*").is("used_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(10),
   ]);
   const site = process.env.NEXT_PUBLIC_SITE_URL;
+  const photos = await photoUrls(db, (pending ?? []).map((c: any) => c.id));
 
   return (
     <>
@@ -44,6 +46,13 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
       {(pending ?? []).map((c: any) => (
         <div key={c.id} className="card stack" style={{ gap: 10 }}>
           <div className="row between" style={{ alignItems: "flex-start" }}>
+            <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "flex-start" }}>
+            {photos[c.id] && (
+              <a href={photos[c.id]} target="_blank" rel="noreferrer" style={{ flex: "none" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photos[c.id]} alt="" style={{ width: 64, height: 64, borderRadius: 32, objectFit: "cover" }} />
+              </a>
+            )}
             <div>
               <div style={{ fontWeight: 700, fontSize: 18 }}>
                 {c.full_name}
@@ -51,6 +60,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
                 {(ageFrom(c.birth_date) ?? 99) < 18 && <span className="tag" style={{ marginLeft: 8, background: "#FBE3E1", color: "var(--bad)" }}>Mineur·e</span>}
               </div>
               <div className="tiny muted">{[c.email, c.phone, c.source, `reçue le ${date(c.created_at)}`].filter(Boolean).join(" · ")}</div>
+            </div>
             </div>
           </div>
           <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>

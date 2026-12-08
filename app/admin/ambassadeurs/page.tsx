@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { LEVEL_LABEL, type Level } from "@/lib/points";
 import { eur } from "@/lib/format";
+import { photoUrls } from "@/lib/photos";
 
 const STATUS: Record<string, string> = { active: "Actif", paused: "En pause", pending: "Candidature", refused: "Refusé" };
 
@@ -13,6 +14,7 @@ export default async function Ambassadeurs({ searchParams }: { searchParams: Pro
   const { data } = await query;
   const term = (q ?? "").trim().toLowerCase();
   const rows = (data ?? []).filter((i: any) => !term || [i.full_name, i.email, i.code, i.instagram].some((x) => String(x ?? "").toLowerCase().includes(term)));
+  const photos = await photoUrls(db, rows.map((i: any) => i.id));
   const toSend = rows.filter((i: any) => i.tshirt_gift && !i.tshirt_sent_at);
 
   return (
@@ -37,7 +39,13 @@ export default async function Ambassadeurs({ searchParams }: { searchParams: Pro
             {rows.length === 0 && <tr><td colSpan={7} className="muted">Aucun ambassadeur.</td></tr>}
             {rows.map((i: any) => (
               <tr key={i.id}>
-                <td><Link href={`/admin/ambassadeurs/${i.id}`} style={{ color: "inherit" }}><b>{i.full_name}</b></Link><div className="tiny muted">{i.email}</div></td>
+                <td>
+                  <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {photos[i.id] ? <img src={photos[i.id]} alt="" style={{ width: 36, height: 36, borderRadius: 18, objectFit: "cover", flex: "none" }} /> : <span style={{ width: 36, height: 36, borderRadius: 18, background: "#E9E5DC", flex: "none" }} />}
+                    <div><Link href={`/admin/ambassadeurs/${i.id}`} style={{ color: "inherit" }}><b>{i.full_name}</b></Link><div className="tiny muted">{i.email}</div></div>
+                  </div>
+                </td>
                 <td>{i.code ?? <span className="muted">—</span>}</td>
                 <td>{LEVEL_LABEL[i.level as Level]}</td>
                 <td>{eur(Number(i.total_sales ?? 0))}</td>
