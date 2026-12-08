@@ -93,13 +93,13 @@ export default async function Accueil() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, color: c.done ? "#555" : "#111" }}>{c.title}</div>
                 <div className="tiny muted">
-                  {c.done ? "Réussi" : c.submitted ? "⏳ Bien reçu ! 8BRNS valide sous 48 h" : c.refused ? "Preuve refusée : renvoie-en une autre" : c.metric === "manual" ? c.description ?? "Envoie une capture d'écran" : `${fmt(Math.min(c.value, c.target))} / ${fmt(c.target)}`}
+                  {c.done ? "Réussi" : c.submitted ? "⏳ Bien reçu ! Tu peux encore ajouter des captures, 8BRNS valide sous 48 h" : c.refused ? "Preuve refusée : renvoie-en une autre" : c.metric === "manual" ? c.description ?? "Envoie une capture d'écran" : `${fmt(Math.min(c.value, c.target))} / ${fmt(c.target)}`}
                   {c.period === "week" ? " · cette semaine" : c.period === "month" ? " · ce mois" : ""}
                 </div>
               </div>
               <b className="small">+{c.reward_points}</b>
             </div>
-            {c.metric === "manual" && !c.done && !c.submitted && <ProofForm challengeId={c.id} refused={c.refused} />}
+            {c.metric === "manual" && !c.done && <ProofForm challengeId={c.id} refused={c.refused} adding={c.submitted} />}
           </div>
         ))}
       </div>

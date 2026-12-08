@@ -6,7 +6,7 @@ import { ensureBucket, fileLine, PROOF_BUCKET } from "@/lib/proofs";
 
 /**
  * L'ambassadeur envoie la preuve d'un défi : un lien et/ou des captures d'écran (déjà réduites sur le téléphone).
- * Après un refus, il peut renvoyer une nouvelle preuve.
+ * Tant que ce n'est pas validé, il peut ajouter d'autres captures ; après un refus, il renvoie une nouvelle preuve.
  */
 export async function submitProof(form: FormData): Promise<{ ok: boolean; message?: string }> {
   const { inf, db } = await requireInfluencer();
@@ -34,13 +34,17 @@ export async function submitProof(form: FormData): Promise<{ ok: boolean; messag
   const key = periodKey((c as Challenge).period);
   const { data: existing } = await db
     .from("challenge_completions")
-    .select("id, status")
+    .select("id, status, proof_url")
     .eq("challenge_id", id)
     .eq("influencer_id", inf.id)
     .eq("period_key", key)
     .maybeSingle();
   if (existing?.status === "done") return { ok: true };
-  if (existing) {
+  if (existing?.status === "submitted") {
+    // Pas encore validé : on ajoute les nouvelles captures à celles déjà envoyées (ex. 3 stories envoyées en plusieurs fois)
+    const all = [existing.proof_url, ...lines].filter(Boolean).join("\n");
+    await db.from("challenge_completions").update({ proof_url: all }).eq("id", existing.id);
+  } else if (existing) {
     await db.from("challenge_completions").update({ status: "submitted", proof_url: lines.join("\n") }).eq("id", existing.id);
   } else {
     await db.from("challenge_completions").insert({ challenge_id: id, influencer_id: inf.id, period_key: key, status: "submitted", proof_url: lines.join("\n") });

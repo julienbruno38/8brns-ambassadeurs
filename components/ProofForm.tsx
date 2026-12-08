@@ -21,7 +21,7 @@ async function shrink(file: File): Promise<File> {
   }
 }
 
-export default function ProofForm({ challengeId, refused }: { challengeId: string; refused?: boolean }) {
+export default function ProofForm({ challengeId, refused, adding }: { challengeId: string; refused?: boolean; adding?: boolean }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -64,14 +64,21 @@ export default function ProofForm({ challengeId, refused }: { challengeId: strin
 
   const fileInput = <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { setOpen(true); pick(e.target.files); }} />;
 
-  if (sent) return <div className="notice small">✅ Bien reçu ! 8BRNS valide sous 48 h, tes points arriveront ici.</div>;
+  if (sent) {
+    return (
+      <div className="stack" style={{ gap: 6, alignItems: "flex-start" }}>
+        <div className="notice small">✅ Bien reçu ! Tu peux en ajouter d'autres plus tard. 8BRNS valide sous 48 h, tes points arriveront ici.</div>
+        <button type="button" className="btn small ghost" onClick={() => { setSent(false); setFiles([]); setPreviews([]); setLink(""); }}>➕ Ajouter une autre capture</button>
+      </div>
+    );
+  }
 
   if (!open) {
     return (
       <div className="stack" style={{ gap: 6, alignItems: "flex-start" }}>
         {fileInput}
         <button type="button" className="btn small" onClick={() => input.current?.click()}>
-          {refused ? "📸 Renvoyer une capture" : "📸 Envoyer ma capture"}
+          {adding ? "➕ Ajouter une capture" : refused ? "📸 Renvoyer une capture" : "📸 Envoyer ma capture"}
         </button>
         <button type="button" className="tiny muted" onClick={() => setOpen(true)} style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", cursor: "pointer" }}>
           ou envoyer un lien
