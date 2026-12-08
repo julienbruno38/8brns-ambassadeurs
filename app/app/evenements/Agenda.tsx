@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addCompetition, cheerCompetition, joinCompetition, leaveCompetition, saveResult } from "./actions";
+import { addCompetition, cheerCompetition, deleteCompetition, joinCompetition, leaveCompetition, saveResult, updateCompetition } from "./actions";
 
 const KINDS = ["CrossFit", "HYROX", "ATHX", "Course / trail", "Haltéro / force", "Autre"];
 const first = (n?: string) => (n ?? "").split(" ")[0];
 const day = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
 /** Agenda de la team : qui participe à quelle compétition, encouragements, résultats. */
-export default async function Agenda({ db, me, adding, added }: { db: SupabaseClient; me: string; adding: boolean; added: boolean }) {
+export default async function Agenda({ db, me, adding, added, editing, edited }: { db: SupabaseClient; me: string; adding: boolean; added: boolean; editing?: string; edited?: boolean }) {
   const today = new Date().toISOString().slice(0, 10);
   const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const { data: comps } = await db
@@ -28,6 +28,7 @@ export default async function Agenda({ db, me, adding, added }: { db: SupabaseCl
         {!adding && <Link href="/app/evenements?ajouter=1#agenda" className="btn small">+ J'y participe</Link>}
       </div>
       {added && <div className="notice">C'est dans l'agenda ! La team est prévenue 💪</div>}
+      {edited && <div className="notice">Compétition mise à jour ✅</div>}
 
       {adding && (
         <form action={addCompetition} className="card stack" id="agenda">
@@ -71,6 +72,37 @@ export default async function Agenda({ db, me, adding, added }: { db: SupabaseCl
         const imIn = entries.some((e) => e.influencer_id === me);
         const cheered = (c.competition_cheers as any[]).some((x) => x.influencer_id === me);
         const cheers = (c.competition_cheers as any[]).length;
+        const mine = c.created_by === me;
+        if (mine && editing === c.id) {
+          const myEntry = entries.find((e) => e.influencer_id === me);
+          return (
+            <form key={c.id} action={updateCompetition} className="card stack" id="agenda">
+              <input type="hidden" name="id" value={c.id} />
+              <b>Modifier ta compétition</b>
+              <label className="field">Compétition<input name="title" required defaultValue={c.title} /></label>
+              <div className="grid2">
+                <label className="field">Date<input name="starts_on" type="date" required defaultValue={c.starts_on} /></label>
+                <label className="field">Type
+                  <select name="kind" defaultValue={c.kind ?? "Autre"}>{(KINDS.includes(c.kind) || !c.kind ? KINDS : [c.kind, ...KINDS]).map((k: string) => <option key={k}>{k}</option>)}</select>
+                </label>
+              </div>
+              <div className="grid2">
+                <label className="field">Lieu<input name="place" defaultValue={c.place ?? ""} /></label>
+                <label className="field">Ta catégorie<input name="category" defaultValue={myEntry?.category ?? ""} /></label>
+              </div>
+              <label className="field">Lien (facultatif)<input name="link" defaultValue={c.link ?? ""} /></label>
+              <div className="row">
+                <Link href="/app/evenements" className="btn ghost">Annuler</Link>
+                <button className="btn" style={{ flex: 1 }}>Enregistrer</button>
+              </div>
+              {!c.event_id && (
+                <button formAction={deleteCompetition} className="btn ghost small" style={{ alignSelf: "flex-start", color: "var(--bad)", borderColor: "var(--bad)" }}>
+                  Supprimer de l'agenda (compét annulée)
+                </button>
+              )}
+            </form>
+          );
+        }
         return (
           <div key={c.id} className="card stack" style={{ gap: 8 }}>
             <div className="tiny muted" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
@@ -78,7 +110,10 @@ export default async function Agenda({ db, me, adding, added }: { db: SupabaseCl
             </div>
             <div className="row between">
               <h3 style={{ margin: 0 }}>{c.title}</h3>
-              {c.event_id && <span className="tag ok">Soutenu par 8BRNS</span>}
+              <span className="row" style={{ gap: 6 }}>
+                {c.event_id && <span className="tag ok">Soutenu par 8BRNS</span>}
+                {mine && <Link href={`/app/evenements?modifier=${c.id}#agenda`} className="btn ghost small">✏️ Modifier</Link>}
+              </span>
             </div>
             <div className="small">
               {entries.map((e, i) => (

@@ -133,3 +133,31 @@ export async function saveResult(form: FormData) {
   }
   revalidatePath("/app/evenements");
 }
+
+/** Le créateur d'une compétition peut la modifier (et chacun peut changer sa propre catégorie). */
+export async function updateCompetition(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  const id = String(form.get("id"));
+  const { data: c } = await db.from("competitions").select("id, created_by").eq("id", id).maybeSingle();
+  if (!c || c.created_by !== inf.id) redirect("/app/evenements");
+  const title = val(form, "title");
+  const starts_on = val(form, "starts_on");
+  if (!title || !starts_on) redirect(`/app/evenements?modifier=${id}&erreur=1#agenda`);
+  let link = val(form, "link");
+  if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
+  await db.from("competitions").update({ title, starts_on, kind: val(form, "kind"), place: val(form, "place"), link }).eq("id", id);
+  await db
+    .from("competition_entries")
+    .upsert({ competition_id: id, influencer_id: inf.id, category: val(form, "category") }, { onConflict: "competition_id,influencer_id" });
+  revalidatePath("/app/evenements");
+  redirect("/app/evenements?modifie=1");
+}
+
+/** Le créateur retire la compétition de l'agenda (annulée, erreur…). */
+export async function deleteCompetition(form: FormData) {
+  const { inf, db } = await requireInfluencer();
+  const id = String(form.get("id"));
+  await db.from("competitions").delete().eq("id", id).eq("created_by", inf.id).is("event_id", null);
+  revalidatePath("/app/evenements");
+  redirect("/app/evenements");
+}

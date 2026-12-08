@@ -6,8 +6,8 @@ import Agenda from "./Agenda";
 
 const STATUS: Record<string, string> = { pending: "Candidature envoyée", accepted: "Accepté·e", refused: "Pas retenu·e cette fois", attended: "Présence validée" };
 
-export default async function Evenements({ searchParams }: { searchParams: Promise<{ proposer?: string; propose?: string; ajouter?: string; ajoute?: string }> }) {
-  const { proposer, propose, ajouter, ajoute } = await searchParams;
+export default async function Evenements({ searchParams }: { searchParams: Promise<{ proposer?: string; propose?: string; ajouter?: string; ajoute?: string; modifier?: string; modifie?: string }> }) {
+  const { proposer, propose, ajouter, ajoute, modifier, modifie } = await searchParams;
   const { inf, db } = await requireInfluencer();
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: events }, { data: apps }, { data: props }] = await Promise.all([
@@ -19,7 +19,7 @@ export default async function Evenements({ searchParams }: { searchParams: Promi
   return (
     <div className="stack">
       <h2>Événements</h2>
-      <Agenda db={db} me={inf.id} adding={!!ajouter} added={!!ajoute} />
+      <Agenda db={db} me={inf.id} adding={!!ajouter} added={!!ajoute} editing={modifier} edited={!!modifie} />
 
       <h3 style={{ marginTop: 8 }}>🎟️ Événements 8BRNS</h3>
       <p className="small muted">Postule pour représenter 8BRNS, ou demande à la marque de te soutenir sur une compétition (inscription, hôtel, points…).</p>
