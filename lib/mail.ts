@@ -120,3 +120,16 @@ ${p("Au plaisir de se croiser sur un stand et d'échanger ensemble 💪")}
 ${p("<br><b>La team 8BRNS</b>")}`;
   return { subject: "Merci pour ta candidature 8BRNS 🖤", html: layout(inner) };
 }
+
+/** Message libre à un ambassadeur (envoyé depuis le back-office), signé Julien. */
+export function teamEmail(opts: { fullName: string; title: string; body: string; cta?: { label: string; href: string } }) {
+  const first = esc(opts.fullName.split(" ")[0] || opts.fullName);
+  const paras = esc(opts.body).split(/\n{2,}/).map((x) => p(x.replace(/\n/g, "<br>"))).join("\n");
+  const inner = `
+<tr><td style="padding:18px 30px 4px;font-size:24px;line-height:1.25;font-weight:bold">${esc(opts.title)}</td></tr>
+${p(`Salut ${first},`)}
+${paras}
+${opts.cta ? button(esc(opts.cta.label), opts.cta.href) : ""}
+${p('<br><b>Julien</b><br><span style="color:#8c877e">8BRNS</span>')}`;
+  return layout(inner);
+}
