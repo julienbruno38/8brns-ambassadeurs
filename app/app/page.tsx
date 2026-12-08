@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireInfluencer } from "@/lib/auth";
-import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type Level } from "@/lib/points";
+import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type ChallengeProgress, type Level } from "@/lib/points";
+import { PHOTO_CHALLENGE, photoRewarded } from "@/lib/photos";
 import { fmt, eur, date } from "@/lib/format";
 import Progress from "@/components/Progress";
 import MobileSetup from "@/components/MobileSetup";
@@ -20,10 +21,15 @@ export default async function Accueil() {
     salesBoard(db, inf.id, "month").then((data) => ({ data })),
     challengeProgress(db, inf.id),
   ]);
+  const photoDone = await photoRewarded(db, inf.id);
+  const photoChallenge: ChallengeProgress = {
+    id: "photo", title: PHOTO_CHALLENGE.title, description: "Dans ton profil", size: "petit", metric: "photo", target: 1, period: "once",
+    reward_points: PHOTO_CHALLENGE.points, reward_text: null, active: true, sort: -1, value: photoDone ? 1 : 0, done: photoDone, submitted: false, refused: false, periodKey: "toujours",
+  };
   const level = inf.level as Level;
   const rank = (board ?? []).find((r) => r.me)?.rank;
   const big = challenges.filter((c) => c.size === "grand");
-  const small = challenges.filter((c) => c.size === "petit");
+  const small = [photoChallenge, ...challenges.filter((c) => c.size === "petit")];
   const shareUrl = `${process.env.NEXT_PUBLIC_SHOP_URL}/discount/${inf.code}`;
 
   return (
@@ -99,6 +105,7 @@ export default async function Accueil() {
               </div>
               <b className="small">+{c.reward_points}</b>
             </div>
+            {c.metric === "photo" && !c.done && <Link href="/app/profil" className="btn small" style={{ alignSelf: "flex-start" }}>📸 Ajouter ma photo</Link>}
             {c.metric === "manual" && !c.done && <ProofForm challengeId={c.id} refused={c.refused} adding={c.submitted} />}
           </div>
         ))}

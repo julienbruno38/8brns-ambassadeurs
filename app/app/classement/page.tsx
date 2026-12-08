@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireInfluencer } from "@/lib/auth";
-import { levelsBoard, salesBoard } from "@/lib/leaderboard";
+import { levelsBoard, salesBoard, withPhotos } from "@/lib/leaderboard";
 import LeaderBars from "@/components/LeaderBars";
 
 const TABS = [
@@ -17,6 +17,7 @@ export default async function Classement({ searchParams }: { searchParams: Promi
   // Personne n'a encore vendu ce mois-ci : on montre les niveaux plutôt qu'une liste de zéros.
   const monthEmpty = !periode && rows.every((r) => r.pct === 0);
   if (monthEmpty) { tab = "niveaux"; rows = await levelsBoard(db, inf.id); }
+  rows = await withPhotos(db, rows);
   const meIdx = rows.findIndex((r) => r.me);
   const me = rows[meIdx];
   const ahead = meIdx > 0 ? rows.slice(0, meIdx).reverse().find((r) => r.rank < me.rank) : undefined;

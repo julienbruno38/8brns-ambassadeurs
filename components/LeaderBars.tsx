@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export type Row = { id: string; rank: number; name: string; initial: string; level: "bronze" | "argent" | "or"; pct: number; label: string; hint?: string; me: boolean };
+export type Row = { id: string; rank: number; name: string; initial: string; level: "bronze" | "argent" | "or"; pct: number; label: string; hint?: string; photo?: string; me: boolean };
 
 const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 const LEVEL: Record<Row["level"], { label: string; color: string; text: string }> = {
@@ -26,7 +26,12 @@ export default function LeaderBars({ rows, levels = false, dark = false }: { row
       {rows.map((r, i) => (
         <div key={r.id} className={`lb-row${r.me ? " me" : ""}${dark ? " dark" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
           <div className="lb-rank">{MEDAL[r.rank] ?? r.rank}</div>
-          <div className="lb-avatar" style={{ background: LEVEL[r.level].color }}>{r.initial}</div>
+          {r.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="lb-avatar" src={r.photo} alt="" style={{ objectFit: "cover", border: `2px solid ${LEVEL[r.level].color}` }} />
+          ) : (
+            <div className="lb-avatar" style={{ background: LEVEL[r.level].color }}>{r.initial}</div>
+          )}
           <div className="lb-main">
             <div className="lb-top">
               <span className="lb-name">{r.name}{r.me ? " (toi)" : ""}{r.rank === 1 ? " 👑" : ""}</span>

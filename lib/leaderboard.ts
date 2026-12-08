@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSettings, type Level, type Settings } from "@/lib/points";
+import { photoUrls } from "@/lib/photos";
 
 /** Une ligne du classement, sans aucun montant en euros (seulement des % de remplissage). */
 export type BoardRow = {
@@ -12,6 +13,7 @@ export type BoardRow = {
   pct: number;      // remplissage de la barre, 0 à 100
   label: string;    // ce qu'on affiche à droite (« 12 ventes », « ~8 ventes → Argent »…)
   hint?: string;    // phrase de motivation (onglet Niveaux)
+  photo?: string;   // photo de profil (lien temporaire)
   me: boolean;
 };
 
@@ -116,7 +118,15 @@ export async function levelsBoard(db: SupabaseClient, meId: string): Promise<Boa
   }));
 }
 
+/** Ajoute les photos de profil aux lignes du classement. */
+export async function withPhotos(db: SupabaseClient, rows: BoardRow[]) {
+  const urls = await photoUrls(db, rows.map((r) => r.id));
+  return rows.map((r) => (urls[r.id] ? { ...r, photo: urls[r.id] } : r));
+}
+
 export async function getBoards(db: SupabaseClient, meId: string) {
   const [month, levels] = await Promise.all([salesBoard(db, meId, "month"), levelsBoard(db, meId)]);
-  return { month, levels };
+  const urls = await photoUrls(db, month.map((r) => r.id));
+  const add = (rows: BoardRow[]) => rows.map((r) => (urls[r.id] ? { ...r, photo: urls[r.id] } : r));
+  return { month: add(month), levels: add(levels) };
 }

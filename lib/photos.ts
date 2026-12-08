@@ -31,3 +31,23 @@ export async function photoUrls(db: SupabaseClient, ids: string[], download = fa
 export async function photoUrl(db: SupabaseClient, id: string, download = false) {
   return (await photoUrls(db, [id], download))[id] ?? null;
 }
+
+export async function hasPhoto(db: SupabaseClient, id: string) {
+  return Boolean(await photoUrl(db, id));
+}
+
+/** Petit défi « Ajoute ta photo de profil » (points offerts une seule fois). */
+export const PHOTO_CHALLENGE = { title: "Ajoute ta photo de profil", points: 10 };
+const PHOTO_LABEL = `Défi réussi : ${PHOTO_CHALLENGE.title}`;
+
+export async function photoRewarded(db: SupabaseClient, id: string) {
+  const { data } = await db.from("points_ledger").select("id").eq("influencer_id", id).eq("kind", "challenge").eq("label", PHOTO_LABEL).limit(1);
+  return (data ?? []).length > 0;
+}
+
+export async function rewardPhoto(db: SupabaseClient, id: string) {
+  if (await photoRewarded(db, id)) return;
+  await db.from("points_ledger").insert({ influencer_id: id, delta: PHOTO_CHALLENGE.points, kind: "challenge", label: PHOTO_LABEL });
+  const { notify } = await import("@/lib/push");
+  await notify(db, id, { title: `Défi réussi : +${PHOTO_CHALLENGE.points} pts`, body: PHOTO_CHALLENGE.title });
+}

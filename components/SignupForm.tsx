@@ -1,6 +1,5 @@
 import { submitApplication } from "@/app/devenir-ambassadeur/actions";
 import { SOCIALS } from "@/lib/socials";
-import PhotoInput from "@/components/PhotoInput";
 
 /** Demande de collaboration : se présenter et donner envie à la marque. */
 export default function SignupForm(props: { token?: string; parrain?: string; name?: string; instagram?: string }) {
@@ -15,7 +14,6 @@ export default function SignupForm(props: { token?: string; parrain?: string; na
         <label className="field">Prénom<input name="first_name" required defaultValue={first || undefined} autoComplete="given-name" /></label>
         <label className="field">Nom<input name="last_name" required defaultValue={rest.join(" ") || undefined} autoComplete="family-name" /></label>
       </div>
-      <PhotoInput label="Une photo de toi (facultatif, mais ça aide !)" />
       <label className="field">Date de naissance<input name="birth_date" type="date" required autoComplete="bday" /></label>
       <label className="field">
         E-mail

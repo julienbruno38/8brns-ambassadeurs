@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase/admin";
 import { normalizeCode } from "@/lib/points";
 import { SOCIALS, ageFrom } from "@/lib/socials";
-import { savePhoto } from "@/lib/photos";
 
 const clean = (v: FormDataEntryValue | null) => (v ? String(v).trim() : "") || null;
 
@@ -40,7 +39,7 @@ export async function submitApplication(form: FormData) {
     referredBy = p?.id ?? null;
   }
 
-  const { data: created, error } = await db.from("influencers").insert({
+  const { error } = await db.from("influencers").insert({
     email,
     full_name: `${first} ${last}`,
     birth_date: birth,
@@ -54,9 +53,8 @@ export async function submitApplication(form: FormData) {
     invite_id: inviteId,
     referred_by: referredBy,
     source: token ? "invitation" : referredBy ? "parrainage" : "page publique",
-  }).select("id").single();
+  });
   if (error) redirect(`${back}?erreur=${error.code === "23505" ? "doublon" : "inconnue"}`);
-  if (created) await savePhoto(db, created.id, form.get("photo"));
   if (inviteId) await db.from("invites").update({ used_at: new Date().toISOString() }).eq("id", inviteId);
   redirect("/candidature-envoyee");
 }
