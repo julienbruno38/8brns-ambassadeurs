@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireInfluencer } from "@/lib/auth";
 import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type ChallengeProgress, type Level } from "@/lib/points";
 import { PHOTO_CHALLENGE, photoRewarded } from "@/lib/photos";
+import { NOTIF_CHALLENGE, bonusRewarded, rewardBonus } from "@/lib/bonus";
 import { fmt, eur, date } from "@/lib/format";
 import Progress from "@/components/Progress";
 import MobileSetup from "@/components/MobileSetup";
@@ -21,7 +22,18 @@ export default async function Accueil() {
     salesBoard(db, inf.id, "month").then((data) => ({ data })),
     challengeProgress(db, inf.id),
   ]);
-  const photoDone = await photoRewarded(db, inf.id);
+  const [photoDone, notifRewarded, { count: subs }] = await Promise.all([
+    photoRewarded(db, inf.id),
+    bonusRewarded(db, inf.id, NOTIF_CHALLENGE.title),
+    db.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id),
+  ]);
+  // Notifications déjà activées avant ce défi : on crédite les points maintenant.
+  if (!notifRewarded && (subs ?? 0) > 0) await rewardBonus(db, inf.id, NOTIF_CHALLENGE.title, NOTIF_CHALLENGE.points);
+  const notifDone = notifRewarded || (subs ?? 0) > 0;
+  const notifChallenge: ChallengeProgress = {
+    id: "notif", title: NOTIF_CHALLENGE.title, description: "Pour ne rater aucun défi ni aucune vente", size: "petit", metric: "notif", target: 1, period: "once",
+    reward_points: NOTIF_CHALLENGE.points, reward_text: null, active: true, sort: -2, value: notifDone ? 1 : 0, done: notifDone, submitted: false, refused: false, periodKey: "toujours",
+  };
   const photoChallenge: ChallengeProgress = {
     id: "photo", title: PHOTO_CHALLENGE.title, description: "Dans ton profil", size: "petit", metric: "photo", target: 1, period: "once",
     reward_points: PHOTO_CHALLENGE.points, reward_text: null, active: true, sort: -1, value: photoDone ? 1 : 0, done: photoDone, submitted: false, refused: false, periodKey: "toujours",
@@ -29,7 +41,7 @@ export default async function Accueil() {
   const level = inf.level as Level;
   const rank = (board ?? []).find((r) => r.me)?.rank;
   const big = challenges.filter((c) => c.size === "grand");
-  const small = [photoChallenge, ...challenges.filter((c) => c.size === "petit")];
+  const small = [notifChallenge, photoChallenge, ...challenges.filter((c) => c.size === "petit")];
   const shareUrl = `${process.env.NEXT_PUBLIC_SHOP_URL}/discount/${inf.code}`;
 
   return (
@@ -105,6 +117,7 @@ export default async function Accueil() {
               </div>
               <b className="small">+{c.reward_points}</b>
             </div>
+            {c.metric === "notif" && !c.done && <Link href="/app/profil" className="btn small" style={{ alignSelf: "flex-start" }}>🔔 Activer les notifications</Link>}
             {c.metric === "photo" && !c.done && <Link href="/app/profil" className="btn small" style={{ alignSelf: "flex-start" }}>📸 Ajouter ma photo</Link>}
             {c.metric === "manual" && !c.done && <ProofForm challengeId={c.id} refused={c.refused} adding={c.submitted} />}
           </div>

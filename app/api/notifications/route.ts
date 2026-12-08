@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireInfluencer } from "@/lib/auth";
+import { NOTIF_CHALLENGE, rewardBonus } from "@/lib/bonus";
 
 /** Enregistre le téléphone de l'ambassadeur pour les notifications. */
 export async function POST(request: NextRequest) {
@@ -10,5 +11,6 @@ export async function POST(request: NextRequest) {
     { influencer_id: inf.id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth },
     { onConflict: "endpoint" }
   );
+  await rewardBonus(db, inf.id, NOTIF_CHALLENGE.title, NOTIF_CHALLENGE.points);
   return NextResponse.json({ ok: true });
 }
