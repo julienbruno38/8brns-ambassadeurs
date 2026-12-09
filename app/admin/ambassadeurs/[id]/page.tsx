@@ -5,14 +5,14 @@ import { getSettings, LEVEL_LABEL, rateFor, type Level } from "@/lib/points";
 import { date, eur, fmt } from "@/lib/format";
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
 import { TSHIRT_SIZES } from "@/lib/sizes";
-import { saveAmbassadorAdmin } from "../actions";
+import { deleteAmbassador, saveAmbassadorAdmin } from "../actions";
 import { photoUrl } from "@/lib/photos";
 
 const STATUS: Record<string, string> = { active: "Actif", paused: "En pause", pending: "Candidature en attente", refused: "Refusé" };
 
-export default async function Fiche({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erreur?: string }> }) {
+export default async function Fiche({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erreur?: string; suppr?: string }> }) {
   const { id } = await params;
-  const { ok, erreur } = await searchParams;
+  const { ok, erreur, suppr } = await searchParams;
   const { db } = await requireAdmin();
   const s = await getSettings(db);
   const { data: i } = await db.from("influencers").select("*").eq("id", id).maybeSingle();
@@ -135,6 +135,28 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
           </div>
         </div>
       </div>
+      <details className="card" id="supprimer" style={{ marginTop: 20, border: "1px solid var(--bad)" }} open={!!suppr}>
+        <summary style={{ fontWeight: 700, cursor: "pointer", color: "var(--bad)" }}>🗑️ Supprimer cet ambassadeur</summary>
+        <form action={deleteAmbassador} className="stack" style={{ marginTop: 12, maxWidth: 520 }}>
+          <input type="hidden" name="id" value={i.id} />
+          <p className="small">
+            Suppression <b>définitive</b> : sa fiche, ses ventes enregistrées dans l'app, ses points, ses défis, ses compét de l'agenda et sa photo sont effacés, et il ne peut plus se connecter à l'app.
+            Si tu veux seulement le mettre de côté, garde-le plutôt et note-le dans la note interne.
+          </p>
+          {i.code && (
+            <label className="row small" style={{ gap: 6 }}>
+              <input type="checkbox" name="deactivate_code" /> Désactiver aussi son code promo {i.code} sur la boutique (réactivable dans Shopify)
+            </label>
+          )}
+          <label className="field">
+            Pour confirmer, tape son prénom : <b>{i.full_name.split(" ")[0]}</b>
+            <input name="confirm" required autoComplete="off" />
+          </label>
+          {suppr === "confirm" && <div className="error small">Le prénom tapé ne correspond pas, rien n'a été supprimé.</div>}
+          {suppr === "erreur" && <div className="error small">La suppression a échoué, rien n'a été supprimé.</div>}
+          <button className="btn" style={{ background: "var(--bad)" }}>Supprimer définitivement</button>
+        </form>
+      </details>
     </>
   );
 }

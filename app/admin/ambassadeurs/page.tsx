@@ -6,8 +6,8 @@ import { photoUrls } from "@/lib/photos";
 
 const STATUS: Record<string, string> = { active: "Actif", paused: "En pause", pending: "Candidature", refused: "Refusé" };
 
-export default async function Ambassadeurs({ searchParams }: { searchParams: Promise<{ q?: string; tous?: string }> }) {
-  const { q, tous } = await searchParams;
+export default async function Ambassadeurs({ searchParams }: { searchParams: Promise<{ q?: string; tous?: string; supprime?: string; code?: string }> }) {
+  const { q, tous, supprime, code } = await searchParams;
   const { db } = await requireAdmin();
   let query = db.from("influencers").select("*").order("full_name");
   if (!tous) query = query.in("status", ["active", "paused"]);
@@ -20,6 +20,7 @@ export default async function Ambassadeurs({ searchParams }: { searchParams: Pro
   return (
     <>
       <h1>Ambassadeurs</h1>
+      {supprime && <div className="notice" style={{ marginBottom: 12 }}>{supprime} a été supprimé·e.{code === "off" ? " Son code promo est désactivé sur la boutique." : code === "erreur" ? " ⚠️ Son code promo n'a pas pu être désactivé : fais-le dans Shopify." : ""}</div>}
       <form className="row" style={{ marginBottom: 12 }}>
         <input name="q" defaultValue={q ?? ""} placeholder="Rechercher un nom, un code, un e-mail…" style={{ flex: 1, minWidth: 220 }} />
         <label className="row small" style={{ gap: 6 }}><input type="checkbox" name="tous" defaultChecked={!!tous} /> Inclure candidatures et refusés</label>

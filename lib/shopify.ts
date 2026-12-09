@@ -293,3 +293,14 @@ export async function shopCodeId(code: string): Promise<string | null> {
   const data = await shopifyGraphql(`query($code: String!) { codeDiscountNodeByCode(code: $code) { id } }`, { code });
   return data.codeDiscountNodeByCode?.id ?? null;
 }
+
+/** Désactive un code promo de la boutique (réactivable ensuite dans Shopify). */
+export async function deactivateCode(code: string, knownId?: string | null) {
+  const id = knownId || (await shopCodeId(code));
+  if (!id) return false;
+  const data = await shopifyGraphql(
+    `mutation($id: ID!) { discountCodeDeactivate(id: $id) { userErrors { message } } }`,
+    { id }
+  );
+  return (data.discountCodeDeactivate?.userErrors ?? []).length === 0;
+}
