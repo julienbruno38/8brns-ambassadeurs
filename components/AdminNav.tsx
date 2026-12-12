@@ -10,6 +10,7 @@ const LINKS = [
   ["/admin/import", "Importer depuis Shopify"],
   ["/admin/evenements", "Événements"],
   ["/admin/defis", "Défis"],
+  ["/admin/presentation", "Présenter la team"],
   ["/admin/message", "E-mail à la team"],
   ["/admin/reglages", "Points et réglages"],
 ] as const;
