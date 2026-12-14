@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { parseProof, signedProofUrls } from "@/lib/proofs";
-import { createChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
+import { addChallengePack, createChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
+import { CHALLENGE_PACKS } from "@/lib/challengePacks";
 
 const METRICS: Record<string, string> = {
   profile_complete: "Profil complet",
@@ -17,8 +18,8 @@ const METRICS: Record<string, string> = {
 };
 const PERIODS: Record<string, string> = { once: "Une fois", week: "Chaque semaine", month: "Chaque mois", cumul: "Cumul" };
 
-export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
-  const { test } = await searchParams;
+export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string; serie?: string }> }) {
+  const { test, serie } = await searchParams;
   const { db } = await requireAdmin();
   const [{ data: challenges }, { data: completions }, { data: proofs }] = await Promise.all([
     db.from("challenges").select("*").order("size", { ascending: false }).order("sort"),
@@ -39,6 +40,28 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
       <h1>Défis</h1>
       {test === "ok" && <div className="notice">📱 Notification de test envoyée sur ton téléphone.</div>}
       {test === "pasabonne" && <div className="error">Ton compte de test n'a pas encore activé les notifications : ouvre l'app ambassadeur sur ton téléphone (installée sur l'écran d'accueil), connecte-toi avec ton compte JULIEN10 et accepte les notifications, puis réessaie.</div>}
+      {serie !== undefined && <div className="notice">{Number(serie) > 0 ? `✅ ${serie} défis ajoutés, ils sont visibles dans l'app.` : "Ces défis étaient déjà dans l'app."}</div>}
+      {CHALLENGE_PACKS.map((p) => {
+        const have = new Set((challenges ?? []).map((c: any) => c.title.toLowerCase()));
+        const missing = p.challenges.filter((c) => !have.has(c.title.toLowerCase()));
+        if (missing.length === 0) return null;
+        return (
+          <div key={p.key} className="card stack" style={{ border: "2px solid var(--accent)" }}>
+            <h3>✨ Série prête : {p.title}</h3>
+            <p className="small muted">{p.intro}</p>
+            <div className="list small">
+              {missing.map((c) => (
+                <div key={c.title} className="row between"><span><strong>{c.title}</strong> <span className="muted">· {c.description}</span></span><span className="tag">+{c.reward_points} pts</span></div>
+              ))}
+            </div>
+            <form action={addChallengePack} className="row">
+              <input type="hidden" name="pack" value={p.key} />
+              <label className="row small" style={{ gap: 6 }}><input type="checkbox" name="notify" defaultChecked /> 🔔 Prévenir la team (une seule notification)</label>
+              <button className="btn accent">Ajouter ces {missing.length} défis</button>
+            </form>
+          </div>
+        );
+      })}
       {test === "aucun" && <div className="error">Aucun compte ambassadeur de test trouvé (JULIEN10).</div>}
       <p className="muted">Beaucoup de petits défis faciles, plus quelques grands. Les défis de ventes se valident tout seuls ; ceux avec preuve attendent votre validation.</p>
 

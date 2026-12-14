@@ -63,3 +63,24 @@ export async function testChallengeNotification() {
   }
   redirect(`/admin/defis?test=${count ? "ok" : "pasabonne"}`);
 }
+
+/** Ajoute une série de défis prête (lib/challengePacks.ts). Les défis déjà présents (même titre) ne sont pas recréés. Une seule notification pour toute la série. */
+export async function addChallengePack(form: FormData) {
+  const { db } = await requireAdmin();
+  const { CHALLENGE_PACKS } = await import("@/lib/challengePacks");
+  const pack = CHALLENGE_PACKS.find((p) => p.key === String(form.get("pack")));
+  if (!pack) return;
+  const { data: existing } = await db.from("challenges").select("title");
+  const have = new Set((existing ?? []).map((c: any) => c.title.toLowerCase()));
+  const rows = pack.challenges
+    .filter((c) => !have.has(c.title.toLowerCase()))
+    .map((c, k) => ({ ...c, size: "petit", metric: "manual", target: 1, period: "once", sort: 50 + k }));
+  if (rows.length) await db.from("challenges").insert(rows);
+  if (rows.length && form.get("notify") === "on") {
+    const { notifyTeam } = await import("@/lib/push");
+    const total = rows.reduce((t, c) => t + c.reward_points, 0);
+    await notifyTeam(db, { title: `🔥 ${rows.length} nouveaux défis cette semaine`, body: `Fais voir le 8 sur les réseaux : jusqu'à ${total} pts à gagner, une capture suffit.`, url: "/app" });
+  }
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/defis?serie=${rows.length}`);
+}
