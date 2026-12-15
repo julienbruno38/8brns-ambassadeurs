@@ -41,6 +41,10 @@ export async function submitProof(form: FormData): Promise<{ ok: boolean; messag
     .eq("period_key", key)
     .maybeSingle();
   if (existing?.status === "done") return { ok: true };
+  if ((c as Challenge).period === "once") {
+    const { data: doneBefore } = await db.from("challenge_completions").select("id").eq("challenge_id", id).eq("influencer_id", inf.id).eq("status", "done").limit(1);
+    if ((doneBefore ?? []).length) return { ok: true };
+  }
   if (existing?.status === "submitted") {
     // Pas encore validé : on ajoute les nouvelles captures à celles déjà envoyées (ex. 3 stories envoyées en plusieurs fois)
     const all = [existing.proof_url, ...lines].filter(Boolean).join("\n");

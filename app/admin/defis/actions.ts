@@ -84,3 +84,29 @@ export async function addChallengePack(form: FormData) {
   revalidatePath("/admin", "layout");
   redirect(`/admin/defis?serie=${rows.length}`);
 }
+
+/** Change la période d'un défi avec preuve (ex. « Chaque semaine » → « Une fois »). Les validations passées restent. */
+export async function setChallengePeriod(form: FormData) {
+  const { db } = await requireAdmin();
+  const period = String(form.get("period"));
+  if (!["once", "week", "month"].includes(period)) return;
+  await db.from("challenges").update({ period }).eq("id", String(form.get("id"))).eq("metric", "manual");
+  revalidatePath("/admin", "layout");
+}
+
+/** Annule un doublon : la validation la plus récente d'un défi déjà validé avant passe en « refusé » et ses points sont retirés (ligne de correction). */
+export async function cancelDuplicate(form: FormData) {
+  const { db } = await requireAdmin();
+  const ids = String(form.get("ids") ?? "").split(",").filter(Boolean);
+  for (const id of ids) {
+    const { data: c } = await db.from("challenge_completions").select("*, challenges(title, reward_points)").eq("id", id).eq("status", "done").maybeSingle();
+    if (!c) continue;
+    const ch = (c as any).challenges;
+    await db.from("challenge_completions").update({ status: "refused" }).eq("id", c.id);
+    if (ch?.reward_points > 0) {
+      await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: -ch.reward_points, kind: "manual", label: `Correction : défi « ${ch.title} » compté deux fois` });
+    }
+  }
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/defis?doublons=${ids.length}`);
+}

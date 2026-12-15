@@ -286,7 +286,10 @@ export async function challengeProgress(db: SupabaseClient, influencerId: string
         value = rank ?? 0;
         break;
     }
-    const completion = (completions ?? []).find((x) => x.challenge_id === c.id && x.period_key === key);
+    // Un défi passé de « chaque semaine » à « une fois » reste réussi s'il a déjà été validé une semaine passée.
+    const completion =
+      (completions ?? []).find((x) => x.challenge_id === c.id && x.period_key === key) ??
+      (c.period === "once" ? (completions ?? []).find((x) => x.challenge_id === c.id && x.status === "done") : undefined);
     let done = completion?.status === "done";
     if (c.metric === "rank_top") done = rank !== null && rank <= c.target && valid.length > 0;
     else if (c.metric !== "manual" && !done) done = value >= c.target;

@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { parseProof, signedProofUrls } from "@/lib/proofs";
-import { addChallengePack, createChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
+import { addChallengePack, cancelDuplicate, createChallenge, setChallengePeriod, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
 import { CHALLENGE_PACKS } from "@/lib/challengePacks";
 
 const METRICS: Record<string, string> = {
@@ -17,21 +17,53 @@ const METRICS: Record<string, string> = {
   manual: "Preuve validée par la marque",
 };
 const PERIODS: Record<string, string> = { once: "Une fois", week: "Chaque semaine", month: "Chaque mois", cumul: "Cumul" };
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « S-2026-12-08 » → « semaine du 08/12 », « 2026-12 » → « décembre 2026 ». */
+function periodLabel(key: string) {
+  if (key.startsWith("S-")) return `semaine du ${key.slice(10, 12)}/${key.slice(7, 9)}`;
+  const m = key.match(/^(\d{4})-(\d{2})$/);
+  if (m) return `${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  return "une seule fois";
+}
 
-export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string; serie?: string }> }) {
-  const { test, serie } = await searchParams;
+export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string; serie?: string; doublons?: string }> }) {
+  const { test, serie, doublons } = await searchParams;
   const { db } = await requireAdmin();
   const [{ data: challenges }, { data: completions }, { data: proofs }] = await Promise.all([
     db.from("challenges").select("*").order("size", { ascending: false }).order("sort"),
     db.from("challenge_completions").select("challenge_id, status"),
-    db.from("challenge_completions").select("*, challenges(title, reward_points), influencers(full_name, instagram)").eq("status", "submitted").order("created_at"),
+    db.from("challenge_completions").select("*, challenges(title, reward_points, period), influencers(full_name, instagram)").eq("status", "submitted").order("created_at"),
   ]);
+  // Validations passées du même défi par la même personne (défis « chaque semaine / chaque mois ») : pour comparer avec ce qui a déjà été payé.
+  const pending = proofs ?? [];
+  const { data: past } = pending.length
+    ? await db.from("challenge_completions").select("challenge_id, influencer_id, period_key, proof_url, created_at").eq("status", "done")
+        .in("challenge_id", [...new Set(pending.map((p: any) => p.challenge_id))]).in("influencer_id", [...new Set(pending.map((p: any) => p.influencer_id))])
+        .order("created_at", { ascending: false })
+    : { data: [] as any[] };
+
+  // Doublons : un même défi avec preuve validé plusieurs fois pour la même personne (semaines ou mois différents).
+  const manualIds = (challenges ?? []).filter((c: any) => c.metric === "manual").map((c: any) => c.id);
+  const { data: doneManual } = manualIds.length
+    ? await db.from("challenge_completions").select("id, challenge_id, influencer_id, period_key, created_at, influencers(full_name)").eq("status", "done").in("challenge_id", manualIds).order("created_at")
+    : { data: [] as any[] };
+  const groups = new Map<string, any[]>();
+  for (const d of doneManual ?? []) groups.set(`${d.challenge_id}|${d.influencer_id}`, [...(groups.get(`${d.challenge_id}|${d.influencer_id}`) ?? []), d]);
+  const dups = [...groups.values()].filter((g) => g.length > 1).map((g) => {
+    const ch = (challenges ?? []).find((c: any) => c.id === g[0].challenge_id);
+    return { name: g[0].influencers?.full_name ?? "?", ch, first: g[0], extra: g.slice(1) };
+  });
+  const dupIds = dups.flatMap((d) => d.extra.map((e: any) => e.id));
+  const dupPoints = dups.reduce((t, d) => t + d.extra.length * (d.ch?.reward_points ?? 0), 0);
 
   // Captures envoyées : liens temporaires pour les afficher ici.
   const shown = await Promise.all(
     (proofs ?? []).map(async (p: any) => {
       const { links, files } = parseProof(p.proof_url);
-      return { ...p, links, images: await signedProofUrls(db, files) };
+      const before = (past ?? []).filter((x: any) => x.challenge_id === p.challenge_id && x.influencer_id === p.influencer_id && x.period_key !== p.period_key);
+      const last = before[0];
+      const lastImages = last ? await signedProofUrls(db, parseProof(last.proof_url).files) : [];
+      return { ...p, links, images: await signedProofUrls(db, files), before, lastImages };
     })
   );
 
@@ -62,6 +94,25 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
           </div>
         );
       })}
+      {doublons && <div className="notice">✅ {doublons} doublon{Number(doublons) > 1 ? "s" : ""} annulé{Number(doublons) > 1 ? "s" : ""}, les points en trop ont été retirés.</div>}
+      {dups.length > 0 && (
+        <div className="card stack" style={{ border: "2px solid var(--warn)" }}>
+          <h3>⚠️ Défis validés plusieurs fois ({dupIds.length}, soit {dupPoints} pts)</h3>
+          <p className="small muted">Ces défis avec preuve étaient réglés sur « Chaque semaine » ou « Chaque mois » : ils revenaient à faire à chaque nouvelle période, et tu les as validés une 2e fois. Si c'était voulu (ex. 3 stories chaque semaine), ne touche à rien. Sinon, « Annuler le doublon » retire les points en trop et garde la 1re validation.</p>
+          <div className="list small">
+            {dups.map((d) => (
+              <div key={d.first.id} className="row between">
+                <span><b>{d.name}</b> · {d.ch?.title} <span className="muted">({PERIODS[d.ch?.period]?.toLowerCase()}) · validé {d.extra.length + 1} fois : {[d.first, ...d.extra].map((x: any) => periodLabel(x.period_key)).join(", ")}</span></span>
+                <form action={cancelDuplicate}><input type="hidden" name="ids" value={d.extra.map((e: any) => e.id).join(",")} /><button className="btn ghost small">Annuler le doublon (−{d.extra.length * (d.ch?.reward_points ?? 0)} pts)</button></form>
+              </div>
+            ))}
+          </div>
+          {dups.length > 1 && (
+            <form action={cancelDuplicate}><input type="hidden" name="ids" value={dupIds.join(",")} /><button className="btn small">Annuler tous les doublons (−{dupPoints} pts)</button></form>
+          )}
+          <p className="tiny muted">Pour que ça ne se reproduise plus, passe ces défis sur « Une fois » dans la colonne Période du tableau plus bas.</p>
+        </div>
+      )}
       {test === "aucun" && <div className="error">Aucun compte ambassadeur de test trouvé (JULIEN10).</div>}
       <p className="muted">Beaucoup de petits défis faciles, plus quelques grands. Les défis de ventes se valident tout seuls ; ceux avec preuve attendent votre validation.</p>
 
@@ -72,6 +123,12 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
             <div key={p.id} className="row between" style={{ borderTop: "1px solid #ECE8E0", paddingTop: 10 }}>
               <div>
                 <b>{p.influencers?.full_name}</b> {p.influencers?.instagram} · {p.challenges?.title} (+{p.challenges?.reward_points} pts)
+                <div className="tiny muted">Envoyé le {new Date(p.created_at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })} · {p.challenges?.period === "once" ? "défi à faire une seule fois" : `défi ${PERIODS[p.challenges?.period]?.toLowerCase()}, pour la ${periodLabel(p.period_key)}`}</div>
+                {p.before.length > 0 && (
+                  <div className="tiny" style={{ color: "var(--warn)", fontWeight: 600, marginTop: 4 }}>
+                    ⚠️ Déjà validé {p.before.length} fois avant ({p.before.map((b: any) => periodLabel(b.period_key)).join(", ")}). Vérifie que ce ne sont pas les mêmes captures.
+                  </div>
+                )}
                 {p.links.map((l: string) => <div key={l}><a className="small" href={l} target="_blank" rel="noreferrer">{l}</a></div>)}
                 {p.images.length > 0 && (
                   <div className="row" style={{ gap: 8, marginTop: 6 }}>
@@ -79,6 +136,17 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
                       <a key={i} href={src} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={src} alt={`Capture ${i + 1}`} style={{ width: 90, height: 120, objectFit: "cover", borderRadius: 8, border: "1px solid #ECE8E0" }} />
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {p.lastImages.length > 0 && (
+                  <div className="row" style={{ gap: 6, marginTop: 6, opacity: 0.75 }}>
+                    <span className="tiny muted">Captures déjà validées ({periodLabel(p.before[0].period_key)}) :</span>
+                    {p.lastImages.map((src: string, i: number) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`Ancienne capture ${i + 1}`} style={{ width: 54, height: 72, objectFit: "cover", borderRadius: 6, border: "1px solid #ECE8E0" }} />
                       </a>
                     ))}
                   </div>
@@ -103,7 +171,15 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
                 <td>{c.size === "grand" ? "Grand" : "Petit"}</td>
                 <td>{METRICS[c.metric]}</td>
                 <td>{c.target}</td>
-                <td>{PERIODS[c.period]}</td>
+                <td>
+                  {c.metric === "manual" ? (
+                    <form action={setChallengePeriod} className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                      <input type="hidden" name="id" value={c.id} />
+                      <select name="period" defaultValue={c.period} style={{ padding: "6px 8px" }}>{Object.entries(PERIODS).filter(([k]) => k !== "cumul").map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                      <button className="btn ghost small">OK</button>
+                    </form>
+                  ) : PERIODS[c.period]}
+                </td>
                 <td>{c.reward_text || `${c.reward_points} pts`}</td>
                 <td>{(completions ?? []).filter((x: any) => x.challenge_id === c.id && x.status === "done").length} fois</td>
                 <td>
@@ -127,7 +203,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
             <label className="field">Type<select name="size"><option value="petit">Petit</option><option value="grand">Grand</option></select></label>
             <label className="field">Mesure<select name="metric">{Object.entries(METRICS).filter(([k]) => k !== "referrals").map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="field">Objectif<input name="target" inputMode="decimal" defaultValue="1" /></label>
-            <label className="field">Période<select name="period">{Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="field">Période (« Une fois » pour un défi avec preuve, sinon il revient chaque semaine ou chaque mois)<select name="period">{Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="field">Points gagnés<input name="reward_points" inputMode="numeric" defaultValue="50" /></label>
             <label className="field">Ou récompense en texte<input name="reward_text" placeholder="Hoodie exclusif" /></label>
           </div>
