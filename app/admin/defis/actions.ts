@@ -110,3 +110,17 @@ export async function cancelDuplicate(form: FormData) {
   revalidatePath("/admin", "layout");
   redirect(`/admin/defis?doublons=${ids.length}`);
 }
+
+/** Modifie le titre, la description et les points d'un défi (les points déjà gagnés ne bougent pas). */
+export async function updateChallenge(form: FormData) {
+  const { db } = await requireAdmin();
+  const title = String(form.get("title") ?? "").trim();
+  if (!title) return;
+  await db.from("challenges").update({
+    title,
+    description: String(form.get("description") ?? "").trim() || null,
+    reward_points: Math.max(0, Math.round(Number(form.get("reward_points")) || 0)),
+  }).eq("id", String(form.get("id")));
+  revalidatePath("/admin", "layout");
+  revalidatePath("/app");
+}

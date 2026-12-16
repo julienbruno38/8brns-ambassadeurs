@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { parseProof, signedProofUrls } from "@/lib/proofs";
-import { addChallengePack, cancelDuplicate, createChallenge, setChallengePeriod, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
+import { addChallengePack, cancelDuplicate, createChallenge, setChallengePeriod, updateChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
 import { CHALLENGE_PACKS } from "@/lib/challengePacks";
 
 const METRICS: Record<string, string> = {
@@ -167,7 +167,22 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
           <tbody>
             {(challenges ?? []).map((c: any) => (
               <tr key={c.id} style={{ opacity: c.active ? 1 : 0.5 }}>
-                <td><b>{c.title}</b>{c.description && <div className="tiny muted">{c.description}</div>}</td>
+                <td style={{ whiteSpace: "normal", minWidth: 260 }}>
+                  <b>{c.title}</b>{c.description && <div className="tiny muted">{c.description}</div>}
+                  <details>
+                    <summary className="tiny" style={{ cursor: "pointer" }}>✏️ Modifier</summary>
+                    <form action={updateChallenge} className="stack" style={{ gap: 6, marginTop: 6 }}>
+                      <input type="hidden" name="id" value={c.id} />
+                      <input name="title" defaultValue={c.title} required />
+                      <textarea name="description" defaultValue={c.description ?? ""} placeholder="Description (consignes, lien du post à repartager…)" style={{ minHeight: 60 }} />
+                      <div className="row" style={{ gap: 6 }}>
+                        <input name="reward_points" defaultValue={c.reward_points} inputMode="numeric" style={{ width: 90 }} /> <span className="tiny muted">pts</span>
+                        <button className="btn small">Enregistrer</button>
+                      </div>
+                      <span className="tiny muted">Les points déjà gagnés ne changent pas.</span>
+                    </form>
+                  </details>
+                </td>
                 <td>{c.size === "grand" ? "Grand" : "Petit"}</td>
                 <td>{METRICS[c.metric]}</td>
                 <td>{c.target}</td>

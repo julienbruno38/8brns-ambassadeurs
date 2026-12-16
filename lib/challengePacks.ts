@@ -6,10 +6,10 @@ export const CHALLENGE_PACKS: ChallengePack[] = [
   {
     key: "visibilite-2026-12-14",
     title: "Semaine visibilité réseaux (14 décembre)",
-    intro: "9 petits défis faciles pour faire voir le 8 sur les réseaux. Preuve : une capture d'écran, validée par toi.",
+    intro: "9 petits défis faciles pour faire voir le 8 sur les réseaux. Preuve : une capture d'écran d'une publication de cette semaine, validée par toi.",
     challenges: [
       { title: "Story en tenue 8BRNS", description: "Une story où tu portes ta tenue 8BRNS, avec le compte 8BRNS identifié.", reward_points: 20 },
-      { title: "Repartage un post 8BRNS", description: "Repartage en story un post ou un reel du compte 8BRNS.", reward_points: 20 },
+      { title: "Repartage un post 8BRNS", description: "Repartage en story le dernier post publié par 8BRNS cette semaine (les anciens posts ne comptent pas), avec un mot à toi dessus.", reward_points: 20 },
       { title: "Ton code en story", description: "Une story qui présente ton code promo (-10 % pour ta communauté), avec le lien vers 8bornes.com.", reward_points: 20 },
       { title: "Ton code dans ta bio", description: "Ajoute ton code 8BRNS et le compte 8BRNS dans ta bio Instagram ou TikTok.", reward_points: 30 },
       { title: "Sondage ou question en story", description: "Une story avec un sondage ou une boîte à questions sur ta tenue 8BRNS (couleur préférée, ce que tu portes à la compète…).", reward_points: 30 },
