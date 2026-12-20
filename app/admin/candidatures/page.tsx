@@ -2,6 +2,12 @@ import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/points";
 import { date, fmt } from "@/lib/format";
 import { acceptCandidate, createInvite, refuseCandidate } from "./actions";
+
+/** Cadeaux promis dans l'invitation, lus dans le jeton (suffixe « -b », « -t » ou « -bt »). */
+const invitedGifts = (token: string) => {
+  const m = /-([bt]+)$/.exec(token ?? "");
+  return { welcome: m ? m[1].includes("b") : undefined, tshirt: m ? m[1].includes("t") : undefined };
+};
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
 import { normalizeCode } from "@/lib/points";
 import { mailConfigured } from "@/lib/mail";
@@ -21,7 +27,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
   // Cadeaux promis dans l'invitation : pré-cochés à l'acceptation
   const inviteIds = (pending ?? []).map((c: any) => c.invite_id).filter(Boolean);
   const { data: promised } = inviteIds.length ? await db.from("invites").select("*").in("id", inviteIds) : { data: [] };
-  const promise = Object.fromEntries((promised ?? []).map((i: any) => [i.id, i]));
+  const promise = Object.fromEntries((promised ?? []).map((i: any) => [i.id, invitedGifts(i.token)]));
 
   return (
     <>
@@ -40,8 +46,8 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
             <label className="field" style={{ color: "#ddd" }}>Instagram (facultatif)<input name="instagram" placeholder="@" autoComplete="off" /></label>
           </div>
           <div className="row" style={{ alignItems: "center" }}>
-            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="welcome" defaultChecked /> 🎁 Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)</label>
-            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="tshirt" defaultChecked /> 👕 T-shirt floqué à son nom</label>
+            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)</label>
+            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="tshirt" /> 👕 T-shirt floqué à son nom</label>
             <button className="btn accent">Envoyer l'invitation</button>
           </div>
         </form>
@@ -138,7 +144,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
           <div className="card list" style={{ paddingTop: 4, paddingBottom: 4 }}>
             {(invites ?? []).map((i: any) => (
               <div key={i.id} className="row between small">
-                <span>{[i.name, i.email, i.instagram].filter(Boolean).join(" · ") || "Sans nom"}</span>
+                <span>{[i.name, i.instagram].filter(Boolean).join(" · ") || "Sans nom"}</span>
                 <span className="muted" style={{ wordBreak: "break-all" }}>{site}/invitation/{encodeURIComponent(i.token)} · expire le {date(i.expires_at)}</span>
               </div>
             ))}

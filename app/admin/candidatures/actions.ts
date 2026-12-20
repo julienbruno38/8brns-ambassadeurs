@@ -1,4 +1,5 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -23,17 +24,16 @@ export async function createInvite(form: FormData) {
     if (already) back({ erreur_invit: `cette adresse est déjà dans l'app (${already.full_name}, ${already.status === "pending" ? "candidature en attente" : already.status === "active" ? "ambassadeur" : "candidature refusée"})` });
   }
 
-  let { data, error } = await db.from("invites").insert({ name, instagram, email, welcome, tshirt }).select("token").single();
-  if (error) {
-    // Migration 0008 pas encore passée : on crée le lien sans l'e-mail ni les cadeaux.
-    ({ data, error } = await db.from("invites").insert({ name, instagram }).select("token").single());
-  }
-  if (error || !data) back({ erreur_invit: "lien impossible à créer" });
-  const token = data!.token as string;
+  // Les cadeaux promis sont inscrits dans le jeton lui-même (ex. « 3f9a…-bt ») : pas de colonne en plus,
+  // et impossible de les modifier depuis le lien sans casser le jeton.
+  const gifts = `${welcome ? "b" : ""}${tshirt ? "t" : ""}`;
+  const token = `${randomBytes(8).toString("hex")}${gifts ? `-${gifts}` : ""}`;
+  const { error } = await db.from("invites").insert({ token, name, instagram });
+  if (error) back({ erreur_invit: "lien impossible à créer" });
 
   if (email) {
     const s = await getSettings(db);
-    const link = `${process.env.NEXT_PUBLIC_SITE_URL}/invitation/${encodeURIComponent(token)}`;
+    const link = `${process.env.NEXT_PUBLIC_SITE_URL}/invitation/${encodeURIComponent(token)}?email=${encodeURIComponent(email)}`;
     const mail = invitationEmail({ name, link, welcome, tshirt, s });
     const sent = mailConfigured() && (await sendMail({ email, name: name ?? undefined }, mail.subject, mail.html));
     revalidatePath("/admin/candidatures");

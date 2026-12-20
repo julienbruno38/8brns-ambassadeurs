@@ -5,9 +5,9 @@ import { FormErrors } from "@/components/FormErrors";
 
 export const dynamic = "force-dynamic";
 
-export default async function Invitation({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ erreur?: string }> }) {
+export default async function Invitation({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ erreur?: string; email?: string }> }) {
   const { token } = await params;
-  const { erreur } = await searchParams;
+  const { erreur, email } = await searchParams;
   const db = adminDb();
   const { data: invite } = await db.from("invites").select("*").eq("token", decodeURIComponent(token)).maybeSingle();
   const s = await getSettings(db);
@@ -29,7 +29,7 @@ export default async function Invitation({ params, searchParams }: { params: Pro
               Tu veux représenter 8BRNS ? Présente-toi, partage tes réseaux et dis-nous ce que tu aimerais faire avec la marque. On revient vers toi rapidement.
             </p>
             <FormErrors code={erreur} />
-            <SignupForm token={invite.token} name={invite.name ?? undefined} instagram={invite.instagram ?? undefined} email={invite.email ?? undefined} />
+            <SignupForm token={invite.token} name={invite.name ?? undefined} instagram={invite.instagram ?? undefined} email={email} />
           </>
         )}
       </main>
