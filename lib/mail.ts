@@ -133,3 +133,34 @@ ${opts.cta ? button(esc(opts.cta.label), opts.cta.href) : ""}
 ${p('<br><b>Julien</b><br><span style="color:#8c877e">8BRNS</span>')}`;
   return layout(inner);
 }
+
+/** Invitation personnelle à rejoindre le programme (envoyée depuis le back-office), signée Julien. */
+export function invitationEmail(opts: { name?: string | null; link: string; welcome: boolean; tshirt: boolean; s: Settings }) {
+  const { s } = opts;
+  const first = opts.name?.trim() ? esc(opts.name.trim().split(" ")[0]) : "";
+  const welcomeEur = s.welcome_points / s.points_per_euro;
+  const gifts = opts.welcome || opts.tshirt;
+  const inner = `
+<tr><td style="padding:18px 30px 4px;font-size:28px;line-height:1.2;font-weight:bold">${first ? `${first}, ` : ""}on aimerait t'avoir dans la team 🖤</td></tr>
+${p(`Salut${first ? ` ${first}` : ""},`)}
+${p("Je suis Julien, le fondateur de 8BRNS. On construit une petite team d'ambassadeurs qui vivent le sport à fond (CrossFit, HYROX, ATHX, muscu, coachs…), et j'ai pensé à toi. C'est une invitation personnelle : pas de frais, pas d'achat, juste l'envie de porter la marque et de partager ton sport.")}
+
+${h("Ce qu'on te propose")}
+${li([
+  `Un <b>code perso</b> qui offre <b>−${s.customer_discount} %</b> à ta communauté sur <a href="${shop()}" style="color:${ACCENT}">8bornes.com</a>.`,
+  "Des <b>tenues 8BRNS</b> à gagner grâce à ton code et aux défis, livrées en point relais sans frais.",
+  "Des <b>défis</b> simples et réguliers, et un classement de la team.",
+  "L'<b>agenda des compét</b> de la team et des <b>événements</b> soutenus par la marque.",
+])}
+${gifts ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${welcomeEur} € offerts`, "Crédités sur ton compte dès ton arrivée, pour choisir tes premières tenues 8BRNS.") : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter les couleurs de la team.") : ""}` : ""}
+
+${h("Ton appli ambassadeur")}
+${p("Tout se passe dans une appli sur ton téléphone : ton code, tes points, les défis du moment, le classement, l'agenda des compét et les événements. Connexion par e-mail, sans mot de passe.")}
+
+${h("Pour nous rejoindre")}
+${p("Il te reste juste à remplir ta fiche (2 minutes) : qui tu es, ton sport, tes réseaux. Je la valide de mon côté et tu reçois ensuite ton code et l'accès à l'appli.")}
+${button("Remplir ma fiche", opts.link)}
+${p(`<span style="font-size:13px;color:#8c877e">Le lien est personnel et valable 30 jours.</span>`)}
+${p("<br>Au plaisir de t'accueillir 💪<br><b>Julien</b><br><span style=\"color:#8c877e\">8BRNS</span>")}`;
+  return { subject: `${first ? `${opts.name!.trim().split(" ")[0]}, ` : ""}une invitation pour rejoindre la team 8BRNS 🖤`, html: layout(inner) };
+}

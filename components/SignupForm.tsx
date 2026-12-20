@@ -2,7 +2,7 @@ import { submitApplication } from "@/app/devenir-ambassadeur/actions";
 import { SOCIALS } from "@/lib/socials";
 
 /** Demande de collaboration : se présenter et donner envie à la marque. */
-export default function SignupForm(props: { token?: string; parrain?: string; name?: string; instagram?: string }) {
+export default function SignupForm(props: { token?: string; parrain?: string; name?: string; instagram?: string; email?: string }) {
   const [first, ...rest] = (props.name ?? "").split(" ");
   return (
     <form action={submitApplication} className="stack">
@@ -17,7 +17,7 @@ export default function SignupForm(props: { token?: string; parrain?: string; na
       <label className="field">Date de naissance<input name="birth_date" type="date" required autoComplete="bday" /></label>
       <label className="field">
         E-mail
-        <input name="email" type="email" required autoComplete="email" />
+        <input name="email" type="email" required autoComplete="email" defaultValue={props.email} />
         <span className="tiny muted">Pour te répondre et, si on travaille ensemble, te connecter à l'app.</span>
       </label>
       <label className="field">Téléphone (facultatif)<input name="phone" type="tel" autoComplete="tel" /></label>
