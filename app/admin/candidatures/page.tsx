@@ -36,14 +36,12 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
         <h3>Inviter un futur ambassadeur</h3>
         <p className="tiny muted" style={{ margin: 0 }}>
           {mailOk
-            ? "Avec son e-mail, la personne reçoit tout de suite une invitation signée Julien : présentation du programme et de l'appli, cadeaux cochés ci-dessous et lien pour remplir sa fiche. Sans e-mail, vous obtenez juste le lien à envoyer vous-même."
+            ? "La personne reçoit tout de suite une invitation signée Julien : présentation du programme et de l'appli, cadeaux cochés ci-dessous et lien pour remplir elle-même sa fiche (prénom, réseaux…)."
             : "L'envoi d'e-mails n'est pas encore activé : vous obtenez le lien à envoyer vous-même."}
         </p>
         <form action={createInvite} className="stack" style={{ gap: 10 }}>
           <div className="row" style={{ alignItems: "flex-end" }}>
-            <label className="field" style={{ color: "#ddd" }}>E-mail<input name="email" type="email" placeholder="prenom@mail.com" autoComplete="off" /></label>
-            <label className="field" style={{ color: "#ddd" }}>Prénom et nom (facultatif)<input name="name" autoComplete="off" /></label>
-            <label className="field" style={{ color: "#ddd" }}>Instagram (facultatif)<input name="instagram" placeholder="@" autoComplete="off" /></label>
+            <label className="field" style={{ color: "#ddd" }}>E-mail<input name="email" type="email" required placeholder="prenom@mail.com" autoComplete="off" /></label>
           </div>
           <div className="row" style={{ alignItems: "center" }}>
             <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)</label>
@@ -144,7 +142,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
           <div className="card list" style={{ paddingTop: 4, paddingBottom: 4 }}>
             {(invites ?? []).map((i: any) => (
               <div key={i.id} className="row between small">
-                <span>{[i.name, i.instagram].filter(Boolean).join(" · ") || "Sans nom"}</span>
+                <span>{[i.name, i.instagram].filter(Boolean).join(" · ") || `Envoyée le ${date(i.created_at)}`}</span>
                 <span className="muted" style={{ wordBreak: "break-all" }}>{site}/invitation/{encodeURIComponent(i.token)} · expire le {date(i.expires_at)}</span>
               </div>
             ))}
