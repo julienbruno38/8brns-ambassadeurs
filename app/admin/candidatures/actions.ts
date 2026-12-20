@@ -4,17 +4,42 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { evaluateChallenges, getSettings, normalizeCode, REFERRAL_ACCEPT_POINTS } from "@/lib/points";
 import { notify } from "@/lib/push";
-import { mailConfigured, refusalEmail, sendMail, welcomeEmail } from "@/lib/mail";
+import { invitationEmail, mailConfigured, refusalEmail, sendMail, welcomeEmail } from "@/lib/mail";
 import { codeExistsInShop, createInfluencerCode, shopifyConfigured } from "@/lib/shopify";
 
 export async function createInvite(form: FormData) {
   const { db } = await requireAdmin();
-  const { data } = await db
-    .from("invites")
-    .insert({ name: String(form.get("name") ?? "").trim() || null, instagram: String(form.get("instagram") ?? "").trim() || null })
-    .select("token")
-    .single();
-  redirect(`/admin/candidatures?lien=${encodeURIComponent(data!.token)}`);
+  const v = (k: string) => String(form.get(k) ?? "").trim();
+  const name = v("name") || null;
+  const instagram = v("instagram") || null;
+  const email = v("email").toLowerCase() || null;
+  const welcome = form.get("welcome") === "on";
+  const tshirt = form.get("tshirt") === "on";
+  const back = (q: Record<string, string>) => redirect(`/admin/candidatures?${new URLSearchParams(q)}`);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back({ erreur_invit: "adresse e-mail invalide" });
+
+  if (email) {
+    const { data: already } = await db.from("influencers").select("full_name,status").eq("email", email).maybeSingle();
+    if (already) back({ erreur_invit: `cette adresse est déjà dans l'app (${already.full_name}, ${already.status === "pending" ? "candidature en attente" : already.status === "active" ? "ambassadeur" : "candidature refusée"})` });
+  }
+
+  let { data, error } = await db.from("invites").insert({ name, instagram, email, welcome, tshirt }).select("token").single();
+  if (error) {
+    // Migration 0008 pas encore passée : on crée le lien sans l'e-mail ni les cadeaux.
+    ({ data, error } = await db.from("invites").insert({ name, instagram }).select("token").single());
+  }
+  if (error || !data) back({ erreur_invit: "lien impossible à créer" });
+  const token = data!.token as string;
+
+  if (email) {
+    const s = await getSettings(db);
+    const link = `${process.env.NEXT_PUBLIC_SITE_URL}/invitation/${encodeURIComponent(token)}`;
+    const mail = invitationEmail({ name, link, welcome, tshirt, s });
+    const sent = mailConfigured() && (await sendMail({ email, name: name ?? undefined }, mail.subject, mail.html));
+    revalidatePath("/admin/candidatures");
+    back({ lien: token, ...(sent ? { envoye: email } : { erreur_invit: `l'e-mail n'a pas pu partir à ${email}, envoyez le lien ci-dessous à la main` }) });
+  }
+  back({ lien: token });
 }
 
 export async function acceptCandidate(form: FormData) {

@@ -29,7 +29,7 @@ export default async function Invitation({ params, searchParams }: { params: Pro
               Tu veux représenter 8BRNS ? Présente-toi, partage tes réseaux et dis-nous ce que tu aimerais faire avec la marque. On revient vers toi rapidement.
             </p>
             <FormErrors code={erreur} />
-            <SignupForm token={invite.token} name={invite.name ?? undefined} instagram={invite.instagram ?? undefined} />
+            <SignupForm token={invite.token} name={invite.name ?? undefined} instagram={invite.instagram ?? undefined} email={invite.email ?? undefined} />
           </>
         )}
       </main>
