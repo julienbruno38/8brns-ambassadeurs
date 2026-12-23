@@ -1,8 +1,10 @@
 "use server";
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireInfluencer } from "@/lib/auth";
 import { evaluateChallenges, periodKey, type Challenge } from "@/lib/points";
-import { ensureBucket, fileLine, PROOF_BUCKET } from "@/lib/proofs";
+import { ensureBucket, fileLine, parseProof, PROOF_BUCKET } from "@/lib/proofs";
+import { fileHash, publicationKey } from "@/lib/challengeRules";
 import { rewardPhoto, savePhoto } from "@/lib/photos";
 
 /**
@@ -20,19 +22,49 @@ export async function submitProof(form: FormData): Promise<{ ok: boolean; messag
   const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0).slice(0, 5);
   if (!link && files.length === 0) return { ok: false, message: "Ajoute une capture d'écran ou un lien." };
 
+  // Une publication (lien ou capture identique) ne sert de preuve qu'une fois, tous défis et toutes périodes confondus.
+  const key = periodKey((c as Challenge).period);
+  const { data: others, error: othersError } = await db
+    .from("challenge_completions")
+    .select("challenge_id, period_key, proof_url, challenges(title)")
+    .eq("influencer_id", inf.id)
+    .in("status", ["submitted", "done"]);
+  if (othersError) return { ok: false, message: "Envoi impossible pour le moment, réessaie." };
+  const usedElsewhere = new Map<string, string>();
+  const alreadyHere = new Set<string>();
+  for (const o of others ?? []) {
+    const { links, files: paths } = parseProof(o.proof_url);
+    for (const k of [...links.map(publicationKey), ...paths.map(fileHash)]) {
+      if (!k) continue;
+      if (o.challenge_id === id && o.period_key === key) alreadyHere.add(k);
+      else usedElsewhere.set(k, (o as any).challenges?.title ?? "un autre défi");
+    }
+  }
+  const reused = (title: string) => ({ ok: false, message: `Tu as déjà envoyé cette publication pour « ${title} ». Une publication compte pour un seul défi : envoies-en une nouvelle.` });
+
   const lines: string[] = [];
-  if (link) lines.push(link);
-  if (files.length) {
+  const linkKey = link ? publicationKey(link) : null;
+  if (linkKey && usedElsewhere.has(linkKey)) return reused(usedElsewhere.get(linkKey)!);
+  if (link && !(linkKey && alreadyHere.has(linkKey))) lines.push(link);
+  const uploads: { f: File; hash: string }[] = [];
+  for (const f of files) {
+    const hash = crypto.createHash("sha256").update(Buffer.from(await f.arrayBuffer())).digest("hex").slice(0, 32);
+    if (usedElsewhere.has(hash)) return reused(usedElsewhere.get(hash)!);
+    if (alreadyHere.has(hash)) continue;
+    alreadyHere.add(hash);
+    uploads.push({ f, hash });
+  }
+  if (!lines.length && !uploads.length) return { ok: false, message: "Tu as déjà envoyé cette preuve pour ce défi." };
+  if (uploads.length) {
     await ensureBucket(db);
-    for (const [n, f] of files.entries()) {
-      const path = `${inf.id}/${id}/${Date.now()}-${n}.jpg`;
+    for (const [n, { f, hash }] of uploads.entries()) {
+      const path = `${inf.id}/${id}/${Date.now()}-${n}-${hash}.jpg`;
       const { error } = await db.storage.from(PROOF_BUCKET).upload(path, f, { contentType: f.type || "image/jpeg", upsert: true });
       if (error) return { ok: false, message: "L'envoi de la capture a échoué, réessaie." };
       lines.push(fileLine(path));
     }
   }
 
-  const key = periodKey((c as Challenge).period);
   const { data: existing } = await db
     .from("challenge_completions")
     .select("id, status, proof_url")

@@ -1,7 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
 import { parseProof, signedProofUrls } from "@/lib/proofs";
-import { addChallengePack, cancelDuplicate, createChallenge, setChallengePeriod, updateChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
+import { addChallengePack, applySavings, cancelDuplicate, createChallenge, setChallengePeriod, updateChallenge, reviewProof, testChallengeNotification, toggleChallenge } from "./actions";
 import { CHALLENGE_PACKS } from "@/lib/challengePacks";
+import { paidAmounts, paidForLast, PROOF_CAP_NO_SALE, PROOF_CAP_WITH_SALE, SALE_WINDOW_DAYS, savings } from "@/lib/challengeRules";
 
 const METRICS: Record<string, string> = {
   profile_complete: "Profil complet",
@@ -26,8 +27,8 @@ function periodLabel(key: string) {
   return "une seule fois";
 }
 
-export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string; serie?: string; doublons?: string }> }) {
-  const { test, serie, doublons } = await searchParams;
+export default async function Defis({ searchParams }: { searchParams: Promise<{ test?: string; serie?: string; doublons?: string; allege?: string; deja?: string }> }) {
+  const { test, serie, doublons, allege, deja } = await searchParams;
   const { db } = await requireAdmin();
   const [{ data: challenges }, { data: completions }, { data: proofs }] = await Promise.all([
     db.from("challenges").select("*").order("size", { ascending: false }).order("sort"),
@@ -49,12 +50,18 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
     : { data: [] as any[] };
   const groups = new Map<string, any[]>();
   for (const d of doneManual ?? []) groups.set(`${d.challenge_id}|${d.influencer_id}`, [...(groups.get(`${d.challenge_id}|${d.influencer_id}`) ?? []), d]);
-  const dups = [...groups.values()].filter((g) => g.length > 1).map((g) => {
+  const dupGroups = [...groups.values()].filter((g) => g.length > 1);
+  const { data: dupLedger } = dupGroups.length
+    ? await db.from("points_ledger").select("influencer_id, label, delta").in("influencer_id", [...new Set(dupGroups.map((g) => g[0].influencer_id))]).in("kind", ["challenge", "manual"]).neq("status", "cancelled").order("created_at")
+    : { data: [] as any[] };
+  const dups = dupGroups.map((g) => {
     const ch = (challenges ?? []).find((c: any) => c.id === g[0].challenge_id);
-    return { name: g[0].influencers?.full_name ?? "?", ch, first: g[0], extra: g.slice(1) };
+    const paid = paidAmounts((dupLedger ?? []).filter((l: any) => l.influencer_id === g[0].influencer_id), ch?.title ?? "");
+    return { name: g[0].influencers?.full_name ?? "?", ch, first: g[0], extra: g.slice(1), points: paidForLast(paid, g.length - 1, ch?.reward_points ?? 0) };
   });
+  const toSave = savings(challenges ?? []);
   const dupIds = dups.flatMap((d) => d.extra.map((e: any) => e.id));
-  const dupPoints = dups.reduce((t, d) => t + d.extra.length * (d.ch?.reward_points ?? 0), 0);
+  const dupPoints = dups.reduce((t, d) => t + d.points, 0);
 
   // Captures envoyées : liens temporaires pour les afficher ici.
   const shown = await Promise.all(
@@ -73,6 +80,23 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
       {test === "ok" && <div className="notice">📱 Notification de test envoyée sur ton téléphone.</div>}
       {test === "pasabonne" && <div className="error">Ton compte de test n'a pas encore activé les notifications : ouvre l'app ambassadeur sur ton téléphone (installée sur l'écran d'accueil), connecte-toi avec ton compte JULIEN10 et accepte les notifications, puis réessaie.</div>}
       {serie !== undefined && <div className="notice">{Number(serie) > 0 ? `✅ ${serie} défis ajoutés, ils sont visibles dans l'app.` : "Ces défis étaient déjà dans l'app."}</div>}
+      {allege !== undefined && <div className="notice">✅ {allege} défi{Number(allege) > 1 ? "s" : ""} mis à jour. Les points déjà gagnés n'ont pas bougé.</div>}
+      {deja && <div className="error">Ce défi à faire une seule fois était déjà validé pour cette personne : la preuve est refusée, aucun point versé.</div>}
+      {toSave.length > 0 && (
+        <div className="card stack" style={{ border: "2px solid var(--accent)" }}>
+          <h3>💸 Alléger {toSave.length} défi{toSave.length > 1 ? "s" : ""} avec preuve</h3>
+          <p className="small muted">Points au-dessus du barème conseillé, ou défi qui fait doublon avec un autre. Rien ne change tant que tu ne cliques pas, et les points déjà gagnés restent acquis.</p>
+          <div className="list small">
+            {toSave.map((x) => (
+              <div key={x.id} className="row between">
+                <span><b>{x.title}</b>{x.twinOf && <span className="muted"> · doublon de « {x.twinOf} »</span>}</span>
+                <span className="tag">{x.twinOf ? "désactivé" : `${x.before} → ${x.after} pts`}</span>
+              </div>
+            ))}
+          </div>
+          <form action={applySavings}><button className="btn accent">Appliquer</button></form>
+        </div>
+      )}
       {CHALLENGE_PACKS.map((p) => {
         const have = new Set((challenges ?? []).map((c: any) => c.title.toLowerCase()));
         const missing = p.challenges.filter((c) => !have.has(c.title.toLowerCase()));
@@ -103,7 +127,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
             {dups.map((d) => (
               <div key={d.first.id} className="row between">
                 <span><b>{d.name}</b> · {d.ch?.title} <span className="muted">({PERIODS[d.ch?.period]?.toLowerCase()}) · validé {d.extra.length + 1} fois : {[d.first, ...d.extra].map((x: any) => periodLabel(x.period_key)).join(", ")}</span></span>
-                <form action={cancelDuplicate}><input type="hidden" name="ids" value={d.extra.map((e: any) => e.id).join(",")} /><button className="btn ghost small">Annuler le doublon (−{d.extra.length * (d.ch?.reward_points ?? 0)} pts)</button></form>
+                <form action={cancelDuplicate}><input type="hidden" name="ids" value={d.extra.map((e: any) => e.id).join(",")} /><button className="btn ghost small">Annuler le doublon (−{d.points} pts)</button></form>
               </div>
             ))}
           </div>
@@ -115,6 +139,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
       )}
       {test === "aucun" && <div className="error">Aucun compte ambassadeur de test trouvé (JULIEN10).</div>}
       <p className="muted">Beaucoup de petits défis faciles, plus quelques grands. Les défis de ventes se valident tout seuls ; ceux avec preuve attendent votre validation.</p>
+      <p className="small muted">Plafond des défis avec preuve, par personne et par mois : {PROOF_CAP_NO_SALE} pts sans vente sur les {SALE_WINDOW_DAYS} derniers jours, {PROOF_CAP_WITH_SALE} pts avec au moins une vente. Au-delà, le défi est validé sans points en plus.</p>
 
       {(proofs ?? []).length > 0 && (
         <div className="card stack">
@@ -219,7 +244,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
             <label className="field">Mesure<select name="metric">{Object.entries(METRICS).filter(([k]) => k !== "referrals").map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="field">Objectif<input name="target" inputMode="decimal" defaultValue="1" /></label>
             <label className="field">Période (« Une fois » pour un défi avec preuve, sinon il revient chaque semaine ou chaque mois)<select name="period">{Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-            <label className="field">Points gagnés<input name="reward_points" inputMode="numeric" defaultValue="50" /></label>
+            <label className="field">Points gagnés<input name="reward_points" inputMode="numeric" defaultValue="20" /></label>
             <label className="field">Ou récompense en texte<input name="reward_text" placeholder="Hoodie exclusif" /></label>
           </div>
           <label className="row small" style={{ gap: 6 }}><input type="checkbox" name="notify" defaultChecked /> 🔔 Prévenir la team (notification sur le téléphone)</label>

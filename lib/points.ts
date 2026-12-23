@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/push";
+import { PROOF_CAP_NO_SALE, PROOF_CAP_WITH_SALE, PROOF_LABEL, SALE_WINDOW_DAYS } from "@/lib/challengeRules";
 
 export type Settings = {
   rate_bronze: number;
@@ -295,6 +296,21 @@ export async function challengeProgress(db: SupabaseClient, influencerId: string
     else if (c.metric !== "manual" && !done) done = value >= c.target;
     return { ...c, value, done, submitted: completion?.status === "submitted", refused: completion?.status === "refused", periodKey: key };
   });
+}
+
+/** Plafond du mois pour les défis avec preuve : points déjà crédités, et vente récente ou non. */
+export async function proofAllowance(db: SupabaseClient, influencerId: string) {
+  const since = new Date(Date.now() - SALE_WINDOW_DAYS * 86400_000).toISOString();
+  const [ledger, sales] = await Promise.all([
+    db.from("points_ledger").select("delta").eq("influencer_id", influencerId).eq("kind", "challenge").neq("status", "cancelled")
+      .like("label", `${PROOF_LABEL}%`).gte("created_at", periodStart("month").toISOString()),
+    db.from("orders").select("id", { count: "exact", head: true }).eq("influencer_id", influencerId).neq("status", "cancelled").gte("created_at", since),
+  ]);
+  if (ledger.error) throw ledger.error;
+  if (sales.error) throw sales.error;
+  const used = (ledger.data ?? []).reduce((t, l) => t + Number(l.delta), 0);
+  const hasRecentSale = (sales.count ?? 0) > 0;
+  return { used, hasRecentSale, cap: hasRecentSale ? PROOF_CAP_WITH_SALE : PROOF_CAP_NO_SALE };
 }
 
 /** Valide automatiquement les défis atteints et crédite leurs points (une fois par période). */

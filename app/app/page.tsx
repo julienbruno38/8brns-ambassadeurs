@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireInfluencer } from "@/lib/auth";
-import { challengeProgress, getSettings, LEVEL_LABEL, rateFor, type ChallengeProgress, type Level } from "@/lib/points";
+import { challengeProgress, getSettings, proofAllowance, LEVEL_LABEL, rateFor, type ChallengeProgress, type Level } from "@/lib/points";
+import { PROOF_CAP_WITH_SALE } from "@/lib/challengeRules";
 import { PHOTO_CHALLENGE, photoRewarded } from "@/lib/photos";
 import { NOTIF_CHALLENGE, bonusRewarded, rewardBonus } from "@/lib/bonus";
 import { fmt, eur, date } from "@/lib/format";
@@ -15,12 +16,13 @@ export default async function Accueil() {
   const { inf, db } = await requireInfluencer();
   const s = await getSettings(db);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const [{ data: bal }, { data: ledger }, { count: monthSales }, { data: board }, challenges] = await Promise.all([
+  const [{ data: bal }, { data: ledger }, { count: monthSales }, { data: board }, challenges, allowance] = await Promise.all([
     db.from("influencer_balances").select("*").eq("influencer_id", inf.id).single(),
     db.from("points_ledger").select("*").eq("influencer_id", inf.id).neq("status", "cancelled").order("created_at", { ascending: false }).limit(8),
     db.from("orders").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id).neq("status", "cancelled").gte("created_at", monthStart),
     salesBoard(db, inf.id, "month").then((data) => ({ data })),
     challengeProgress(db, inf.id),
+    proofAllowance(db, inf.id),
   ]);
   const [photoDone, notifRewarded, { count: subs }] = await Promise.all([
     photoRewarded(db, inf.id),
@@ -103,6 +105,9 @@ export default async function Accueil() {
       })}
 
       <div className="row between"><h3>Petits défis</h3><span className="small muted">{small.filter((c) => c.done).length} / {small.length} réussis</span></div>
+      <div className="small muted">
+        Défis avec capture : {fmt(allowance.used)} / {fmt(allowance.cap)} pts ce mois.{!allowance.hasRecentSale && ` Une vente avec ton code et tu passes à ${fmt(PROOF_CAP_WITH_SALE)} pts.`} Une publication compte pour un seul défi.
+      </div>
       <div className="card list" style={{ paddingTop: 4, paddingBottom: 4 }}>
         {small.map((c) => (
           <div key={c.id} className="stack" style={{ gap: 8 }}>

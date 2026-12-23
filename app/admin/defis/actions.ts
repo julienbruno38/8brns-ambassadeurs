@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { adminEmails, requireAdmin } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { notify } from "@/lib/push";
+import { proofAllowance } from "@/lib/points";
+import { cappedReward, correctionLabel, paidAmounts, paidForLast, proofLabel, savings } from "@/lib/challengeRules";
 
 export async function createChallenge(form: FormData) {
   const { db } = await requireAdmin();
@@ -36,18 +38,52 @@ export async function toggleChallenge(form: FormData) {
 
 export async function reviewProof(form: FormData) {
   const { db } = await requireAdmin();
-  const { data: c } = await db.from("challenge_completions").select("*, challenges(title, reward_points)").eq("id", String(form.get("id"))).single();
+  const { data: c } = await db.from("challenge_completions").select("*, challenges(title, reward_points, period)").eq("id", String(form.get("id"))).single();
   if (!c || c.status !== "submitted") return;
   const ok = form.get("decision") === "accept";
-  await db.from("challenge_completions").update({ status: ok ? "done" : "refused" }).eq("id", c.id);
   const ch = (c as any).challenges;
+  if (ok && ch?.period === "once") {
+    // Défi à faire une seule fois déjà validé sur une autre période : on ne le paie pas une 2e fois.
+    const { data: before, error } = await db.from("challenge_completions").select("id")
+      .eq("challenge_id", c.challenge_id).eq("influencer_id", c.influencer_id).eq("status", "done").neq("id", c.id).limit(1);
+    if (error) throw error;
+    if ((before ?? []).length) {
+      await db.from("challenge_completions").update({ status: "refused" }).eq("id", c.id).eq("status", "submitted");
+      revalidatePath("/admin", "layout");
+      redirect("/admin/defis?deja=1");
+    }
+  }
+  // Seul le clic qui fait passer la preuve de « envoyée » à « validée » crédite les points (double clic, deux onglets).
+  const { data: changed } = await db.from("challenge_completions").update({ status: ok ? "done" : "refused" }).eq("id", c.id).eq("status", "submitted").select("id");
+  if (!changed?.length) return;
   if (ok && ch?.reward_points > 0) {
-    await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: ch.reward_points, kind: "challenge", label: `Défi réussi : ${ch.title}` });
-    await notify(db, c.influencer_id, { title: `Défi validé : +${ch.reward_points} pts`, body: ch.title });
+    const { used, hasRecentSale } = await proofAllowance(db, c.influencer_id);
+    const points = cappedReward(ch.reward_points, used, hasRecentSale);
+    const partial = points < ch.reward_points;
+    await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: points, kind: "challenge", label: proofLabel(ch.title, partial) });
+    await notify(db, c.influencer_id, {
+      title: points > 0 ? `Défi validé : +${points} pts` : "Défi validé 👏",
+      body: !partial ? ch.title : hasRecentSale ? `${ch.title}. Tu as atteint le maximum de points défis du mois.` : `${ch.title}. Tu as atteint le maximum de points défis du mois : une vente avec ton code et il augmente.`,
+    });
   } else if (!ok) {
     await notify(db, c.influencer_id, { title: "Preuve à renvoyer", body: `${ch?.title ?? "Défi"} : ta preuve n'a pas été validée, tu peux en envoyer une autre.` });
   }
   revalidatePath("/admin", "layout");
+}
+
+/** Applique le barème conseillé et désactive les défis jumeaux (recalculé ici, le formulaire n'envoie rien). Les points déjà gagnés ne bougent pas. */
+export async function applySavings() {
+  const { db } = await requireAdmin();
+  const { data: challenges, error } = await db.from("challenges").select("*").order("sort");
+  if (error) throw error;
+  const list = savings(challenges ?? []);
+  for (const x of list) {
+    const { error: e } = await db.from("challenges").update(x.twinOf ? { active: false } : { reward_points: x.after }).eq("id", x.id);
+    if (e) throw e;
+  }
+  revalidatePath("/admin", "layout");
+  revalidatePath("/app");
+  redirect(`/admin/defis?allege=${list.length}`);
 }
 
 /** Envoie un exemple de notification « nouveau défi » seulement au compte ambassadeur de test de la marque (JULIEN10 ou e-mail admin). */
@@ -78,8 +114,7 @@ export async function addChallengePack(form: FormData) {
   if (rows.length) await db.from("challenges").insert(rows);
   if (rows.length && form.get("notify") === "on") {
     const { notifyTeam } = await import("@/lib/push");
-    const total = rows.reduce((t, c) => t + c.reward_points, 0);
-    await notifyTeam(db, { title: `🔥 ${rows.length} nouveaux défis cette semaine`, body: `Fais voir le 8 sur les réseaux : jusqu'à ${total} pts à gagner, une capture suffit.`, url: "/app" });
+    await notifyTeam(db, { title: `🔥 ${rows.length} nouveaux défis cette semaine`, body: `Fais voir le 8 sur les réseaux, une capture suffit.`, url: "/app" });
   }
   revalidatePath("/admin", "layout");
   redirect(`/admin/defis?serie=${rows.length}`);
@@ -102,10 +137,14 @@ export async function cancelDuplicate(form: FormData) {
     const { data: c } = await db.from("challenge_completions").select("*, challenges(title, reward_points)").eq("id", id).eq("status", "done").maybeSingle();
     if (!c) continue;
     const ch = (c as any).challenges;
-    await db.from("challenge_completions").update({ status: "refused" }).eq("id", c.id);
-    if (ch?.reward_points > 0) {
-      await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: -ch.reward_points, kind: "manual", label: `Correction : défi « ${ch.title} » compté deux fois` });
-    }
+    const { data: changed } = await db.from("challenge_completions").update({ status: "refused" }).eq("id", c.id).eq("status", "done").select("id");
+    if (!changed?.length || !ch) continue;
+    // On retire ce qui a vraiment été versé, même si les points du défi ont changé depuis.
+    const { data: ledger, error } = await db.from("points_ledger").select("label, delta").eq("influencer_id", c.influencer_id).in("kind", ["challenge", "manual"]).neq("status", "cancelled").order("created_at");
+    if (error) throw error;
+    const amount = paidForLast(paidAmounts(ledger ?? [], ch.title), 1, ch.reward_points);
+    // Ligne écrite même à 0 pt : elle marque la validation comme déjà corrigée.
+    await db.from("points_ledger").insert({ influencer_id: c.influencer_id, delta: -amount, kind: "manual", label: correctionLabel(ch.title) });
   }
   revalidatePath("/admin", "layout");
   redirect(`/admin/defis?doublons=${ids.length}`);
