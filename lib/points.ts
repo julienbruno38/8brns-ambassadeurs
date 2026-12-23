@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/push";
+import { creditWelcomeLater } from "@/lib/welcome";
 import { PROOF_CAP_NO_SALE, PROOF_CAP_WITH_SALE, PROOF_LABEL, SALE_WINDOW_DAYS } from "@/lib/challengeRules";
 
 export type Settings = {
@@ -69,7 +70,7 @@ export async function recordSale(
 ) {
   const { data: inf } = await db
     .from("influencers")
-    .select("id, level, status, referred_by, referral_rewarded")
+    .select("id, email, accepted_at, level, status, referred_by, referral_rewarded")
     .eq("code", order.code)
     .maybeSingle();
   if (!inf || inf.status !== "active") return { skipped: "code inconnu ou inactif" };
@@ -114,6 +115,13 @@ export async function recordSale(
   }
   await evaluateChallenges(db, inf.id);
 
+  // Bonus de bienvenue : première commande d'un client (pas une commande de l'ambassadeur lui-même)
+  const ownOrder = order.email?.trim().toLowerCase() === String(inf.email).trim().toLowerCase();
+  if (!ownOrder) {
+    const bonus = await creditWelcomeLater(db, inf, order.id, s);
+    if (bonus > 0) await notify(db, inf.id, { title: `Bonus première vente : +${bonus} pts 🎁`, body: "Première commande d'un client avec ton code, tes points sont déjà disponibles." });
+  }
+
   // Bonus de parrainage quand le filleul atteint le nombre de ventes prévu
   if (inf.referred_by && !inf.referral_rewarded) {
     const { count } = await db
@@ -155,6 +163,8 @@ export async function recordRefund(db: SupabaseClient, orderId: number, refunded
     .from("orders")
     .update({ refunded: newRefunded, status: fullyRefunded ? "cancelled" : order.status })
     .eq("id", orderId);
+  // Commande entièrement remboursée : le bonus de bienvenue attend la vente suivante.
+  if (fullyRefunded) await db.from("points_ledger").update({ status: "cancelled" }).eq("order_id", orderId).eq("kind", "welcome");
   if (lost > 0) {
     await db.from("points_ledger").insert({
       influencer_id: order.influencer_id,

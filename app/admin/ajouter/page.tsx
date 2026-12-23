@@ -1,3 +1,4 @@
+import { welcomeParts } from "@/lib/welcome";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/points";
 import { addAmbassador } from "./actions";
@@ -23,7 +24,7 @@ export default async function Ajouter({ searchParams }: { searchParams: Promise<
         <label className="field">E-mail<input name="email" type="email" required autoComplete="off" /></label>
         <label className="field">Code promo<input name="code" required placeholder="Ex. JB10" style={{ textTransform: "uppercase" }} autoComplete="off" /></label>
         <label className="field">CA déjà généré avec ce code (facultatif, en €)<input name="sales" inputMode="decimal" placeholder="0" /></label>
-        <label className="row small"><input type="checkbox" name="welcome" defaultChecked /> Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)</label>
+        <label className="row small"><input type="checkbox" name="welcome" defaultChecked /> Bon de bienvenue ({welcomeParts(s).nowEur} €)</label>
         <button className="btn">Ajouter l'ambassadeur</button>
       </form>
     </>

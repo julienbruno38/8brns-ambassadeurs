@@ -1,4 +1,5 @@
 "use server";
+import { welcomeRow } from "@/lib/welcome";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -73,12 +74,7 @@ export async function acceptCandidate(form: FormData) {
     .eq("id", id);
   if (form.get("tshirt") === "on") await db.from("influencers").update({ tshirt_gift: true }).eq("id", id); // migration 0007
   if (form.get("welcome") === "on") {
-    await db.from("points_ledger").insert({
-      influencer_id: id,
-      delta: s.welcome_points,
-      kind: "welcome",
-      label: `Bon de bienvenue (${s.welcome_points / s.points_per_euro} €)`,
-    });
+    await db.from("points_ledger").insert(welcomeRow(id, s));
   }
 
   // Parrainage : 100 points pour le parrain dès que son filleul est accepté (une seule fois).

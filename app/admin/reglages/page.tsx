@@ -1,3 +1,4 @@
+import { WELCOME_LATER_POINTS } from "@/lib/welcome";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/points";
 import { date, fmt } from "@/lib/format";
@@ -10,7 +11,7 @@ const LABELS: [string, string][] = [
   ["threshold_argent", "Seuil Argent (€ de ventes cumulées)"],
   ["threshold_or", "Seuil Or (€ de ventes cumulées)"],
   ["points_per_euro", "Points pour 1 € d'achat"],
-  ["welcome_points", "Bon de bienvenue (points)"],
+  ["welcome_points", `Bon de bienvenue, total (points, dont ${WELCOME_LATER_POINTS} à la 1re vente)`],
   ["customer_discount", "Remise clients avec un code (%)"],
   ["pending_days", "Points en attente (jours)"],
   ["referral_points", "Bonus parrainage (points)"],

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireInfluencer } from "@/lib/auth";
 import { challengeProgress, getSettings, proofAllowance, LEVEL_LABEL, rateFor, type ChallengeProgress, type Level } from "@/lib/points";
 import { PROOF_CAP_WITH_SALE } from "@/lib/challengeRules";
+import { welcomeLaterWaiting, welcomeParts } from "@/lib/welcome";
 import { PHOTO_CHALLENGE, photoRewarded } from "@/lib/photos";
 import { NOTIF_CHALLENGE, bonusRewarded, rewardBonus } from "@/lib/bonus";
 import { fmt, eur, date } from "@/lib/format";
@@ -16,13 +17,14 @@ export default async function Accueil() {
   const { inf, db } = await requireInfluencer();
   const s = await getSettings(db);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const [{ data: bal }, { data: ledger }, { count: monthSales }, { data: board }, challenges, allowance] = await Promise.all([
+  const [{ data: bal }, { data: ledger }, { count: monthSales }, { data: board }, challenges, allowance, bonusWaiting] = await Promise.all([
     db.from("influencer_balances").select("*").eq("influencer_id", inf.id).single(),
     db.from("points_ledger").select("*").eq("influencer_id", inf.id).neq("status", "cancelled").order("created_at", { ascending: false }).limit(8),
     db.from("orders").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id).neq("status", "cancelled").gte("created_at", monthStart),
     salesBoard(db, inf.id, "month").then((data) => ({ data })),
     challengeProgress(db, inf.id),
     proofAllowance(db, inf.id),
+    welcomeLaterWaiting(db, inf),
   ]);
   const [photoDone, notifRewarded, { count: subs }] = await Promise.all([
     photoRewarded(db, inf.id),
@@ -74,6 +76,8 @@ export default async function Accueil() {
         <div className="small">soit {eur((bal?.available ?? 0) / s.points_per_euro)} d'achats · {fmt(bal?.pending ?? 0)} points en attente</div>
         <Link href="/app/boutique" className="btn accent">Dépenser mes points</Link>
       </div>
+
+      {bonusWaiting && <div className="notice">🎁 {fmt(welcomeParts(s).later)} points de bienvenue t'attendent : ils se débloquent dès la première commande d'un client avec ton code.</div>}
 
       <div className="card stack" style={{ gap: 8 }}>
         <div className="small muted">Ton lien à partager (le code s'applique tout seul)</div>

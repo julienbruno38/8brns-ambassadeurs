@@ -1,3 +1,4 @@
+import { welcomeParts } from "@/lib/welcome";
 import { redirect } from "next/navigation";
 import { requireInfluencer } from "@/lib/auth";
 import { getSettings } from "@/lib/points";
@@ -16,6 +17,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
   const { inf, db } = await requireInfluencer({ allowNoCode: true });
   if (inf.code) redirect("/app");
   const s = await getSettings(db);
+  const { data: gifts } = await db.from("points_ledger").select("id").eq("influencer_id", inf.id).eq("kind", "welcome").limit(1);
   const first = String(inf.full_name).split(" ")[0];
   return (
     <div className="phone">
@@ -24,7 +26,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
         <span className="pill" style={{ alignSelf: "flex-start", fontSize: 12 }}>Bienvenue dans la team</span>
         <h1 style={{ fontSize: 34 }}>Bravo {first} !</h1>
         <p className="muted">
-          Ta candidature est acceptée. Ton bon de bienvenue de {s.welcome_points / s.points_per_euro} € est déjà crédité.
+          Ta candidature est acceptée. {(gifts ?? []).length > 0 && `Ton bon de bienvenue de ${welcomeParts(s).nowEur} € est déjà crédité. `}{welcomeParts(s).laterEur} € se débloquent dès la première commande d'un client avec ton code.
           Dernière étape : choisis ton code promo. Tes abonnés auront -{s.customer_discount} % avec, et chaque vente te rapporte des points.
         </p>
         {erreur && ERRORS[erreur] && <div className="error">{ERRORS[erreur]}</div>}
