@@ -6,7 +6,7 @@
   --ink: #FFF9F1; --muted: rgba(255,243,228,.72);
   --card: rgba(255,236,212,.085); --card-hi: rgba(255,226,190,.20); --well: rgba(12,7,3,.34); --line: rgba(255,232,204,.17); --solid: #2B1E13;
   --ok: #9BE8AE; --warn: #FFCF7A; --bad: #FFA79B;
-  --round: "Outfit", system-ui, -apple-system, sans-serif;
+  --round: var(--font-outfit), system-ui, -apple-system, sans-serif;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg-low); }
@@ -61,7 +61,7 @@ th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--li
 tbody tr:last-child td { border-bottom: 0; }
 th { font-size: 12px; color: var(--muted); font-weight: 500; }
 .scroll { overflow-x: auto; }
-.brand { font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: 3px; }
+.brand { font-family: var(--font-grotesk), sans-serif; font-weight: 700; letter-spacing: 3px; }
 
 /* Anneau de progression */
 .ring { position: relative; display: grid; place-items: center; flex: none; }
@@ -92,7 +92,7 @@ th { font-size: 12px; color: var(--muted); font-weight: 500; }
 /* App ambassadeur (mobile d'abord) */
 .phone { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
 .phone main { flex: 1; padding: calc(24px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom)); }
-.tabbar { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; max-width: 456px; margin: 0 auto; background: color-mix(in srgb, var(--solid) 94%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 5px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.tabbar { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; max-width: 456px; margin: 0 auto; background: var(--solid); border: 1px solid var(--line); border-radius: 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 5px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .tabbar a { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none; color: var(--muted); font-weight: 500; border-radius: 19px; transition: background .2s; }
 .tabbar a.active { background: var(--light); color: var(--on-light); font-weight: 600; }
 .dock { position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); max-width: 456px; margin: 0 auto; z-index: 9; background: var(--solid); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
@@ -100,10 +100,13 @@ th { font-size: 12px; color: var(--muted); font-weight: 500; }
 .segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--well); border: 1px solid var(--line); }
 .segments a { min-height: 40px; display: grid; place-items: center; border-radius: 999px; text-align: center; text-decoration: none; font-size: 13px; font-weight: 500; }
 .segments a.on { background: var(--light); color: var(--on-light); font-weight: 600; }
-.phone main > .stack > *, .admin main > * { animation: rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
-.phone main > .stack > :nth-child(2), .admin main > :nth-child(2) { animation-delay: .05s; }
-.phone main > .stack > :nth-child(3), .admin main > :nth-child(3) { animation-delay: .1s; }
-.phone main > .stack > :nth-child(n+4), .admin main > :nth-child(n+4) { animation-delay: .15s; }
+.phone main > .stack > *, .admin main > * { animation: rise .25s cubic-bezier(.2,.8,.2,1) backwards; }
+.phone main > .stack > :nth-child(2), .admin main > :nth-child(2) { animation-delay: .02s; }
+.phone main > .stack > :nth-child(3), .admin main > :nth-child(3) { animation-delay: .04s; }
+.phone main > .stack > :nth-child(n+4), .admin main > :nth-child(n+4) { animation-delay: .06s; }
+/* Écran d'attente affiché dès qu'on touche un onglet */
+main > .stack.skeleton > * { border-radius: 20px; background: var(--card); border: 1px solid var(--line); animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 
 /* Back-office */
@@ -160,6 +163,6 @@ th { font-size: 12px; color: var(--muted); font-weight: 500; }
 .lb-switch button { min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .lb-switch button.on { background: var(--light); color: var(--on-light); }
 @media (prefers-reduced-motion: reduce) {
-  .phone main > .stack > *, .admin main > *, .ring .ring-value, .lb-row, .lb-tab, .lb-fill::after, .lb-backdrop { animation: none; }
+  .phone main > .stack > *, .admin main > *, .ring .ring-value, .lb-row, .lb-tab, .lb-fill::after, .lb-backdrop, main > .stack.skeleton > * { animation: none; }
   .btn, .bar > div, .lb-fill, .lb-drawer { transition: none; }
 }

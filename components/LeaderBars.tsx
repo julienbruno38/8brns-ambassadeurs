@@ -28,7 +28,7 @@ export default function LeaderBars({ rows, levels = false }: { rows: Row[]; leve
           <div className="lb-rank">{MEDAL[r.rank] ?? r.rank}</div>
           {r.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="lb-avatar" src={r.photo} alt="" style={{ objectFit: "cover", border: `2px solid ${LEVEL[r.level].color}` }} />
+            <img className="lb-avatar" src={r.photo} alt="" loading="lazy" decoding="async" style={{ objectFit: "cover", border: `2px solid ${LEVEL[r.level].color}` }} />
           ) : (
             <div className="lb-avatar" style={{ background: LEVEL[r.level].color }}>{r.initial}</div>
           )}

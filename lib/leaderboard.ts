@@ -1,6 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSettings, type Level, type Settings } from "@/lib/points";
+import { getSettings, leaderboard, type Level, type Settings } from "@/lib/points";
 import { photoUrls } from "@/lib/photos";
 
 /** Une ligne du classement, sans aucun montant en euros (seulement des % de remplissage). */
@@ -47,10 +48,10 @@ export function currentMonthKey() {
 
 type Inf = { id: string; full_name: string; level: Level; total_sales: number; imported_orders: number; month_backfill_orders: number; month_backfill_key: string | null };
 
-async function activeInfluencers(db: SupabaseClient): Promise<Inf[]> {
+const activeInfluencers = cache(async (db: SupabaseClient): Promise<Inf[]> => {
   const { data } = await db.from("influencers").select("*").eq("status", "active");
   return (data ?? []).map((i: any) => ({ ...i, total_sales: Number(i.total_sales ?? 0), imported_orders: Number(i.imported_orders ?? 0), month_backfill_orders: Number(i.month_backfill_orders ?? 0), month_backfill_key: i.month_backfill_key ?? null }));
-}
+});
 
 function finalize<T extends { rank: number }>(rows: T[]) {
   rows.forEach((r, i) => { if (r.rank === -1) r.rank = rows[i - 1].rank; });
@@ -59,8 +60,8 @@ function finalize<T extends { rank: number }>(rows: T[]) {
 
 /** Classement au nombre de ventes (« month » ou « all »). À égalité de ventes : le CA cumulé départage. */
 export async function salesBoard(db: SupabaseClient, meId: string, period: "month" | "all"): Promise<BoardRow[]> {
-  const [{ data }, infs] = await Promise.all([db.rpc("leaderboard", { p_period: period }), activeInfluencers(db)]);
-  const sales = new Map(((data ?? []) as { influencer_id: string; sales: number }[]).map((r) => [r.influencer_id, Number(r.sales)]));
+  const [data, infs] = await Promise.all([leaderboard(db, period), activeInfluencers(db)]);
+  const sales = new Map(data.map((r) => [r.influencer_id, Number(r.sales)]));
   // Depuis le début : on ajoute les commandes passées avant l'app (import Shopify).
   // Ce mois : on ajoute les ventes du mois passées avant l'app (rattrapage Shopify).
   const key = currentMonthKey();
@@ -98,8 +99,8 @@ function salesToNext(i: Inf, s: Pick<Settings, "threshold_argent" | "threshold_o
 
 /** Classement par progression sur l'échelle des niveaux (ventes cumulées depuis le début). */
 export async function levelsBoard(db: SupabaseClient, meId: string): Promise<BoardRow[]> {
-  const [s, infs, { data: all }] = await Promise.all([getSettings(db), activeInfluencers(db), db.rpc("leaderboard", { p_period: "all" })]);
-  const appOrders = new Map(((all ?? []) as { influencer_id: string; sales: number }[]).map((r) => [r.influencer_id, Number(r.sales)]));
+  const [s, infs, all] = await Promise.all([getSettings(db), activeInfluencers(db), leaderboard(db, "all")]);
+  const appOrders = new Map(all.map((r) => [r.influencer_id, Number(r.sales)]));
   const ranked = rankRows(infs.map((i) => ({ i, a: Math.round(levelProgress(i.total_sales, s) * 10), b: 0 })));
   return finalize(ranked.map(({ i, a, rank }) => {
     const name = displayName(i.full_name);

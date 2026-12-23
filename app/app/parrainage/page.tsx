@@ -3,8 +3,10 @@ import { getSettings, REFERRAL_ACCEPT_POINTS } from "@/lib/points";
 
 export default async function Parrainage() {
   const { inf, db } = await requireInfluencer();
-  const s = await getSettings(db);
-  const { data: filleuls } = await db.from("influencers").select("id, full_name, instagram, status, referral_rewarded").eq("referred_by", inf.id);
+  const [s, { data: filleuls }] = await Promise.all([
+    getSettings(db),
+    db.from("influencers").select("id, full_name, instagram, status, referral_rewarded").eq("referred_by", inf.id),
+  ]);
   const counts = await Promise.all(
     (filleuls ?? []).map(async (f) => {
       const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("influencer_id", f.id).neq("status", "cancelled");

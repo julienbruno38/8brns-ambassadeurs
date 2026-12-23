@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { adminDb } from "@/lib/supabase/admin";
@@ -10,14 +11,14 @@ export function adminEmails() {
     .filter(Boolean);
 }
 
-export async function getUser() {
+/** Compte connecté, vérifié une seule fois par affichage (cache), même si la mise en page et la page le demandent toutes les deux. */
+export const getUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   return data.user;
-}
+});
 
-/** Ambassadeur connecté (relie le compte à sa fiche à la première connexion). */
-export async function requireInfluencer(opts: { allowNoCode?: boolean } = {}) {
+const currentInfluencer = cache(async () => {
   const user = await getUser();
   if (!user) redirect("/connexion");
   const db = adminDb();
@@ -40,8 +41,14 @@ export async function requireInfluencer(opts: { allowNoCode?: boolean } = {}) {
   }
   if (inf.status === "pending") redirect("/connexion?erreur=attente");
   if (inf.status !== "active") redirect("/connexion?erreur=inactif");
-  if (!inf.code && !opts.allowNoCode) redirect("/bienvenue");
   return { user, inf, db };
+});
+
+/** Ambassadeur connecté (relie le compte à sa fiche à la première connexion). */
+export async function requireInfluencer(opts: { allowNoCode?: boolean } = {}) {
+  const current = await currentInfluencer();
+  if (!current.inf.code && !opts.allowNoCode) redirect("/bienvenue");
+  return current;
 }
 
 /** Administrateur de la marque (e-mail listé dans ADMIN_EMAILS). */

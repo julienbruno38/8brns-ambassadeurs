@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/push";
 import { creditWelcomeLater } from "@/lib/welcome";
@@ -25,11 +26,17 @@ export const REFERRAL_ACCEPT_POINTS = 100;
 export type Level = "bronze" | "argent" | "or";
 export const LEVEL_LABEL: Record<Level, string> = { bronze: "Bronze", argent: "Argent", or: "Or" };
 
-export async function getSettings(db: SupabaseClient): Promise<Settings> {
+export const getSettings = cache(async (db: SupabaseClient): Promise<Settings> => {
   const { data, error } = await db.from("settings").select("*").eq("id", 1).single();
   if (error) throw error;
   return data as Settings;
-}
+});
+
+/** Ventes par ambassadeur (« month » ou « all »), lues une seule fois par affichage. */
+export const leaderboard = cache(async (db: SupabaseClient, period: "month" | "all") => {
+  const { data } = await db.rpc("leaderboard", { p_period: period });
+  return (data ?? []) as { influencer_id: string; sales: number; rank: number }[];
+});
 
 export function rateFor(level: Level, s: Settings) {
   return level === "or" ? s.rate_or : level === "argent" ? s.rate_argent : s.rate_bronze;
@@ -242,7 +249,7 @@ export type ChallengeProgress = Challenge & { value: number; done: boolean; subm
 
 /** Calcule la progression de chaque défi actif pour un ambassadeur. */
 export async function challengeProgress(db: SupabaseClient, influencerId: string): Promise<ChallengeProgress[]> {
-  const [{ data: challenges }, { data: orders }, { data: inf }, { data: completions }, { data: filleuls }, { data: events }] =
+  const [{ data: challenges }, { data: orders }, { data: inf }, { data: completions }, { data: filleuls }, { data: events }, board] =
     await Promise.all([
       db.from("challenges").select("*").eq("active", true).order("sort"),
       db.from("orders").select("amount, refunded, status, created_at, customer_key").eq("influencer_id", influencerId),
@@ -250,13 +257,13 @@ export async function challengeProgress(db: SupabaseClient, influencerId: string
       db.from("challenge_completions").select("challenge_id, period_key, status").eq("influencer_id", influencerId),
       db.from("influencers").select("id").eq("referred_by", influencerId).eq("status", "active"),
       db.from("event_applications").select("status").eq("influencer_id", influencerId).in("status", ["accepted", "attended"]),
+      leaderboard(db, "month"),
     ]);
 
   const valid = (orders ?? []).filter((o) => o.status !== "cancelled");
   let rank: number | null = null;
   if ((challenges ?? []).some((c) => c.metric === "rank_top")) {
-    const { data: board } = await db.rpc("leaderboard", { p_period: "month" });
-    rank = (board ?? []).find((r: any) => r.influencer_id === influencerId)?.rank ?? null;
+    rank = board.find((r) => r.influencer_id === influencerId)?.rank ?? null;
   }
 
   // Les défis « filleuls » sont remplacés par le bonus direct de parrainage (REFERRAL_ACCEPT_POINTS) : on les ignore.

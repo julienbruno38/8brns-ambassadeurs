@@ -17,15 +17,18 @@ export async function middleware(request: NextRequest) {
       },
     }
   );
-  const { data } = await supabase.auth.getUser();
+  // Vérifie la session (et la rafraîchit si besoin) sans appel réseau quand les clés Supabase le permettent.
+  // Les pages revérifient ensuite le compte auprès de Supabase (lib/auth.ts).
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = Boolean(data?.claims);
   const path = request.nextUrl.pathname;
-  if (data.user && path === "/connexion" && !request.nextUrl.searchParams.has("erreur")) {
+  if (signedIn && path === "/connexion" && !request.nextUrl.searchParams.has("erreur")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (!data.user && (path.startsWith("/app") || path.startsWith("/admin") || path.startsWith("/bienvenue"))) {
+  if (!signedIn && (path.startsWith("/app") || path.startsWith("/admin") || path.startsWith("/bienvenue"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     return NextResponse.redirect(url);

@@ -13,18 +13,16 @@ import ProofForm from "@/components/ProofForm";
 
 export default async function Accueil() {
   const { inf, db } = await requireInfluencer();
-  const s = await getSettings(db);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const [{ data: bal }, { data: ledger }, { count: monthSales }, { data: board }, challenges, allowance, bonusWaiting] = await Promise.all([
+  const [s, { data: bal }, { data: ledger }, { count: monthSales }, board, challenges, allowance, bonusWaiting, photoDone, notifRewarded, { count: subs }] = await Promise.all([
+    getSettings(db),
     db.from("influencer_balances").select("*").eq("influencer_id", inf.id).single(),
     db.from("points_ledger").select("*").eq("influencer_id", inf.id).neq("status", "cancelled").order("created_at", { ascending: false }).limit(8),
     db.from("orders").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id).neq("status", "cancelled").gte("created_at", monthStart),
-    salesBoard(db, inf.id, "month").then((data) => ({ data })),
+    salesBoard(db, inf.id, "month"),
     challengeProgress(db, inf.id),
     proofAllowance(db, inf.id),
     welcomeLaterWaiting(db, inf),
-  ]);
-  const [photoDone, notifRewarded, { count: subs }] = await Promise.all([
     photoRewarded(db, inf.id),
     bonusRewarded(db, inf.id, NOTIF_CHALLENGE.title),
     db.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id),
@@ -45,7 +43,7 @@ export default async function Accueil() {
   const total = Number(inf.total_sales ?? 0);
   const next = level === "bronze" ? { name: "Argent", at: Number(s.threshold_argent) } : level === "argent" ? { name: "Or", at: Number(s.threshold_or) } : null;
   const nextPct = next ? Math.min(100, (total / next.at) * 100) : 100;
-  const rank = (board ?? []).find((r) => r.me)?.rank;
+  const rank = board.find((r) => r.me)?.rank;
   const big = challenges.filter((c) => c.size === "grand");
   const small = [notifChallenge, photoChallenge, ...challenges.filter((c) => c.size === "petit")];
   const shareUrl = `${process.env.NEXT_PUBLIC_SHOP_URL}/discount/${inf.code}`;

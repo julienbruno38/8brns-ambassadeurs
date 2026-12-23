@@ -14,14 +14,14 @@ const ERRORS: Record<string, string> = {
 export default async function Boutique({ searchParams }: { searchParams: Promise<{ erreur?: string; ok?: string }> }) {
   const { erreur, ok } = await searchParams;
   const { inf, db } = await requireInfluencer();
-  const s = await getSettings(db);
-  const { data: bal } = await db.from("influencer_balances").select("available").eq("influencer_id", inf.id).single();
-  const { data: past } = await db.from("redemptions").select("*").eq("influencer_id", inf.id).order("created_at", { ascending: false }).limit(5);
-  let products: ShopProduct[] = [];
-  let loadError = !shopifyConfigured();
-  if (!loadError) {
-    try { products = await listProducts(); } catch { loadError = true; }
-  }
+  const [s, { data: bal }, { data: past }, catalog] = await Promise.all([
+    getSettings(db),
+    db.from("influencer_balances").select("available").eq("influencer_id", inf.id).single(),
+    db.from("redemptions").select("*").eq("influencer_id", inf.id).order("created_at", { ascending: false }).limit(5),
+    shopifyConfigured() ? listProducts().catch((): null => null) : null,
+  ]);
+  const products: ShopProduct[] = catalog ?? [];
+  const loadError = !catalog;
 
   return (
     <div className="stack">

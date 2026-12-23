@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { unstable_cache } from "next/cache";
 
 const domain = () => process.env.SHOPIFY_STORE_DOMAIN!;
 const version = () => process.env.SHOPIFY_API_VERSION || "2025-10";
@@ -100,8 +101,16 @@ export type ShopProduct = {
   variants: { id: string; title: string; price: number; available: boolean }[];
 };
 
+const CATALOG_SECONDS = 300;
+
+/** Catalogue de la boutique, gardé 5 minutes au plus. Prix et stock sont revérifiés chez Shopify à la commande. */
+export function listProducts() {
+  const slot = Math.floor(Date.now() / (CATALOG_SECONDS * 1000));
+  return unstable_cache(fetchProducts, ["catalogue", String(slot)], { revalidate: CATALOG_SECONDS })();
+}
+
 /** Catalogue de la boutique (produits actifs). */
-export async function listProducts(): Promise<ShopProduct[]> {
+async function fetchProducts(): Promise<ShopProduct[]> {
   const data = await shopifyGraphql(
     `query {
       products(first: 100, query: "status:active", sortKey: TITLE) {

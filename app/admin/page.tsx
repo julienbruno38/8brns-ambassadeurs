@@ -4,9 +4,9 @@ import { eur, fmt } from "@/lib/format";
 
 export default async function Dashboard() {
   const { db } = await requireAdmin();
-  const s = await getSettings(db);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const [{ data: infs }, { data: orders }, { data: ledger }, { data: eventCosts }, { data: balances }] = await Promise.all([
+  const [s, { data: infs }, { data: orders }, { data: ledger }, { data: eventCosts }, { data: balances }] = await Promise.all([
+    getSettings(db),
     db.from("influencers").select("*").in("status", ["active", "paused"]).order("total_sales", { ascending: false }),
     db.from("orders").select("influencer_id, amount, refunded, status, created_at"),
     db.from("points_ledger").select("influencer_id, delta, kind, status").neq("status", "cancelled"),

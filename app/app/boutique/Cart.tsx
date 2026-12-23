@@ -25,7 +25,7 @@ export default function Cart({ products, available, ppe }: { products: ShopProdu
           const current = variants.get(chosen[p.id] ?? options[0]?.id ?? "");
           return (
             <div key={p.id} className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              {p.image ? <img src={p.image} alt={p.title} style={{ width: "100%", aspectRatio: "1", objectFit: "cover" }} /> : <div style={{ aspectRatio: "1", background: "var(--card-hi)" }} />}
+              {p.image ? <img src={p.image} alt={p.title} loading="lazy" decoding="async" style={{ width: "100%", aspectRatio: "1", objectFit: "cover" }} /> : <div style={{ aspectRatio: "1", background: "var(--card-hi)" }} />}
               <div className="stack" style={{ padding: 10, gap: 6, flex: 1 }}>
                 <div style={{ fontWeight: 600, fontSize: 14 }}>{p.title}</div>
                 <div className="small muted">{current ? `${Math.round(current.price * ppe).toLocaleString("fr-FR")} pts` : "Épuisé"}</div>

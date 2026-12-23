@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidateTag, unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Photos de profil des ambassadeurs : espace privé « photos », un fichier par personne (<id>.jpg). Pas de colonne en base. */
@@ -16,16 +17,33 @@ export async function savePhoto(db: SupabaseClient, influencerId: string, file: 
   await ensureBucket(db);
   const { error } = await db.storage.from(PHOTO_BUCKET).upload(pathFor(influencerId), file, { contentType: file.type, upsert: true, cacheControl: "60" });
   if (error) console.error("photo", error.message);
+  else revalidateTag("photos");
   return !error;
 }
 
-/** Liens temporaires (1 h) vers les photos existantes, par id d'ambassadeur. */
+const HALF_HOUR = 1800;
+
+/**
+ * Liens temporaires (1 h) vers les photos existantes, par id d'ambassadeur.
+ * Le même lien est réutilisé pendant une demi-heure : le téléphone garde la photo au lieu de la retélécharger à chaque écran.
+ */
 export async function photoUrls(db: SupabaseClient, ids: string[], download = false): Promise<Record<string, string>> {
   if (ids.length === 0) return {};
-  const { data } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(ids.map(pathFor), 3600, download ? { download: true } : undefined);
-  const out: Record<string, string> = {};
-  (data ?? []).forEach((d, i) => { if (d.signedUrl && !d.error) out[ids[i]] = d.signedUrl; });
-  return out;
+  const sorted = [...ids].sort();
+  // La demi-heure en cours fait partie de la clé : un lien périmé ne peut jamais ressortir du cache.
+  const slot = Math.floor(Date.now() / (HALF_HOUR * 1000));
+  const sign = unstable_cache(
+    async () => {
+      const { data, error } = await db.storage.from(PHOTO_BUCKET).createSignedUrls(sorted.map(pathFor), 3600, download ? { download: true } : undefined);
+      if (error) throw error; // une panne n'est pas gardée en cache
+      const out: Record<string, string> = {};
+      (data ?? []).forEach((d, i) => { if (d.signedUrl && !d.error) out[sorted[i]] = d.signedUrl; });
+      return out;
+    },
+    ["photo-urls", String(slot), String(download), ...sorted],
+    { revalidate: HALF_HOUR, tags: ["photos"] }
+  );
+  try { return await sign(); } catch { return {}; }
 }
 
 export async function photoUrl(db: SupabaseClient, id: string, download = false) {
