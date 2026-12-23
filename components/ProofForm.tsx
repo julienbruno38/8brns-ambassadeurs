@@ -88,7 +88,7 @@ export default function ProofForm({ challengeId, refused, adding }: { challengeI
   }
 
   return (
-    <div className="stack" style={{ gap: 10, background: "var(--bg)", borderRadius: 12, padding: 12 }}>
+    <div className="stack" style={{ gap: 10, background: "var(--well)", borderRadius: 12, padding: 12 }}>
       {fileInput}
       {files.length < MAX_FILES && (
         <button type="button" className="btn ghost small" onClick={() => input.current?.click()}>
@@ -101,7 +101,7 @@ export default function ProofForm({ challengeId, refused, adding }: { challengeI
             <div key={src} style={{ position: "relative" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt={`Capture ${i + 1}`} style={{ width: 72, height: 96, objectFit: "cover", borderRadius: 8 }} />
-              <button type="button" onClick={() => remove(i)} aria-label="Retirer" style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, border: 0, background: "#111", color: "#fff", fontSize: 12 }}>✕</button>
+              <button type="button" onClick={() => remove(i)} aria-label="Retirer" style={{ position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, border: 0, background: "var(--light)", color: "var(--on-light)", fontSize: 12 }}>✕</button>
             </div>
           ))}
         </div>

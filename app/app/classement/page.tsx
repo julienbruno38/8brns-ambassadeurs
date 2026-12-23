@@ -26,16 +26,15 @@ export default async function Classement({ searchParams }: { searchParams: Promi
   return (
     <div className="stack">
       <h2>🏆 Classement</h2>
-      <div className="grid3" style={{ background: "#E8E4DC", borderRadius: 12, padding: 4, gap: 4 }}>
+      <div className="segments">
         {TABS.map(([k, label]) => (
-          <Link key={k} href={k === "mois" ? "/app/classement" : `/app/classement?periode=${k}`} className="btn small"
-            style={{ background: tab === k ? "#fff" : "transparent", color: "#111" }}>{label}</Link>
+          <Link key={k} href={k === "mois" ? "/app/classement" : `/app/classement?periode=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{label}</Link>
         ))}
       </div>
       {me && (
         <div className="card dark stack" style={{ gap: 4 }}>
           <div className="small muted">Ta position</div>
-          <div className="display" style={{ fontSize: 28, fontWeight: 700, color: "var(--accent)" }}>
+          <div className="big">
             {me.rank === 1 ? "👑 " : ""}#{me.rank} sur {rows.length}
           </div>
           <div className="small">

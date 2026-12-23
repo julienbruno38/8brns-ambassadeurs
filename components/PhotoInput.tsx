@@ -39,7 +39,7 @@ export default function PhotoInput({ name = "photo", current, label }: { name?: 
     <div className="field">
       {label}
       <div className="row" style={{ gap: 14, alignItems: "center" }}>
-        <div style={{ width: 84, height: 84, borderRadius: 42, overflow: "hidden", background: "#E9E5DC", flex: "none", display: "grid", placeItems: "center", fontSize: 30 }}>
+        <div style={{ width: 84, height: 84, borderRadius: 42, overflow: "hidden", background: "var(--card-hi)", flex: "none", display: "grid", placeItems: "center", fontSize: 30 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {preview ? <img src={preview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "📸"}
         </div>

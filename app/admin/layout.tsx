@@ -16,9 +16,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <aside>
         <div className="brand" style={{ marginBottom: 18 }}>8BRNS · Ambassadeurs</div>
         <AdminNav badges={{ "/admin/candidatures": cands ?? 0, "/admin/evenements": (apps ?? 0) + (props ?? 0), "/admin/defis": proofs ?? 0 }} />
-        <div style={{ marginTop: "auto", paddingTop: 20 }} className="tiny muted">
+        <div className="admin-foot tiny muted">
           {user.email}
-          <form action="/auth/deconnexion" method="post"><button className="btn ghost small" style={{ color: "#fff", borderColor: "#fff", marginTop: 8 }}>Déconnexion</button></form>
+          <form action="/auth/deconnexion" method="post"><button className="btn ghost small" style={{ marginTop: 8 }}>Déconnexion</button></form>
         </div>
       </aside>
       <main>{children}</main>

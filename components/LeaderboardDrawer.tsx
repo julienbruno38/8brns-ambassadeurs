@@ -39,14 +39,14 @@ export default function LeaderboardDrawer({ month, levels, myRank }: { month: Ro
       {open && <div className="lb-backdrop" onClick={() => setOpen(false)} />}
       <aside className={`lb-drawer${open ? " open" : ""}`} aria-hidden={!open} role="dialog" aria-label="Classement">
         <div className="row between">
-          <h2 style={{ margin: 0, color: "#fff" }}>🏆 Classement</h2>
+          <h2 style={{ margin: 0 }}>🏆 Classement</h2>
           <button className="lb-close" onClick={() => setOpen(false)} aria-label="Fermer">✕</button>
         </div>
         <div className="lb-switch">
           <button className={tab === "month" ? "on" : ""} onClick={() => setTab("month")}>Ventes du mois</button>
           <button className={tab === "levels" ? "on" : ""} onClick={() => setTab("levels")}>Niveaux</button>
         </div>
-        {open && <LeaderBars key={tab} rows={tab === "month" ? month : levels} levels={tab === "levels"} dark />}
+        {open && <LeaderBars key={tab} rows={tab === "month" ? month : levels} levels={tab === "levels"} />}
         <Link href="/app/classement" className="btn accent" onClick={() => setOpen(false)}>Voir le classement complet</Link>
       </aside>
     </>

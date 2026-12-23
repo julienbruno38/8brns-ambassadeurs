@@ -1,30 +1,32 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Icon from "./Icon";
 
 const LINKS = [
-  ["/admin", "Tableau de bord"],
-  ["/admin/ambassadeurs", "Ambassadeurs"],
-  ["/admin/candidatures", "Candidatures"],
-  ["/admin/ajouter", "Ajouter un ambassadeur"],
-  ["/admin/import", "Importer depuis Shopify"],
-  ["/admin/evenements", "Événements"],
-  ["/admin/defis", "Défis"],
-  ["/admin/presentation", "Présenter la team"],
-  ["/admin/message", "E-mail à la team"],
-  ["/admin/reglages", "Points et réglages"],
+  ["/admin", "Tableau de bord", "home"],
+  ["/admin/ambassadeurs", "Ambassadeurs", "users"],
+  ["/admin/candidatures", "Candidatures", "inbox"],
+  ["/admin/ajouter", "Ajouter un ambassadeur", "plus"],
+  ["/admin/import", "Importer depuis Shopify", "download"],
+  ["/admin/evenements", "Événements", "calendar"],
+  ["/admin/defis", "Défis", "trophy"],
+  ["/admin/presentation", "Présenter la team", "image"],
+  ["/admin/message", "E-mail à la team", "mail"],
+  ["/admin/reglages", "Points et réglages", "sliders"],
 ] as const;
 
 export default function AdminNav({ badges }: { badges: Record<string, number> }) {
   const path = usePathname();
   return (
-    <nav className="stack" style={{ gap: 4 }} aria-label="Back-office">
-      {LINKS.map(([href, label]) => {
+    <nav aria-label="Back-office">
+      {LINKS.map(([href, label, icon]) => {
         const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
         return (
-          <Link key={href} href={href} className={active ? "active" : ""} style={{ justifyContent: "space-between" }}>
+          <Link key={href} href={href} className={active ? "active" : ""}>
+            <Icon name={icon} />
             {label}
-            {badges[href] ? <span className="tag" style={{ background: active ? "#111" : "#333", color: "#fff" }}>{badges[href]}</span> : null}
+            {badges[href] ? <span className="tag">{badges[href]}</span> : null}
           </Link>
         );
       })}

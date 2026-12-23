@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 export type Row = { id: string; rank: number; name: string; initial: string; level: "bronze" | "argent" | "or"; pct: number; label: string; hint?: string; photo?: string; me: boolean };
 
 const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
-const LEVEL: Record<Row["level"], { label: string; color: string; text: string }> = {
-  bronze: { label: "Bronze", color: "#C98B5A", text: "#A8642F" },
-  argent: { label: "Argent", color: "#B8BEC6", text: "#6F7882" },
-  or: { label: "Or", color: "#E8C15A", text: "#B8901A" },
+const LEVEL: Record<Row["level"], { label: string; color: string }> = {
+  bronze: { label: "Bronze", color: "#C98B5A" },
+  argent: { label: "Argent", color: "#B8BEC6" },
+  or: { label: "Or", color: "#E8C15A" },
 };
 
 /** Lignes du classement qui se remplissent l'une après l'autre, du premier au dernier. */
-export default function LeaderBars({ rows, levels = false, dark = false }: { rows: Row[]; levels?: boolean; dark?: boolean }) {
+export default function LeaderBars({ rows, levels = false }: { rows: Row[]; levels?: boolean }) {
   const [go, setGo] = useState(false);
   useEffect(() => {
     setGo(false);
@@ -24,7 +24,7 @@ export default function LeaderBars({ rows, levels = false, dark = false }: { row
   return (
     <div className="lb">
       {rows.map((r, i) => (
-        <div key={r.id} className={`lb-row${r.me ? " me" : ""}${dark ? " dark" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
+        <div key={r.id} className={`lb-row${r.me ? " me" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
           <div className="lb-rank">{MEDAL[r.rank] ?? r.rank}</div>
           {r.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -44,7 +44,7 @@ export default function LeaderBars({ rows, levels = false, dark = false }: { row
                 style={{ width: go ? `${r.pct}%` : "0%", transitionDelay: `${150 + i * 90}ms` }}
               />
             </div>
-            <div className="lb-level" style={{ color: dark ? LEVEL[r.level].color : LEVEL[r.level].text }}>{LEVEL[r.level].label}</div>
+            <div className="lb-level" style={{ color: LEVEL[r.level].color }}>{LEVEL[r.level].label}</div>
           </div>
         </div>
       ))}

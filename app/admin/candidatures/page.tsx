@@ -42,18 +42,18 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
         </p>
         <form action={createInvite} className="stack" style={{ gap: 10 }}>
           <div className="row" style={{ alignItems: "flex-end" }}>
-            <label className="field" style={{ color: "#ddd" }}>E-mail<input name="email" type="email" required placeholder="prenom@mail.com" autoComplete="off" /></label>
+            <label className="field" style={{ color: "var(--muted)" }}>E-mail<input name="email" type="email" required placeholder="prenom@mail.com" autoComplete="off" /></label>
           </div>
           <div className="row" style={{ alignItems: "center" }}>
-            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({welcomeParts(s).nowEur} €)</label>
-            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="tshirt" /> 👕 T-shirt floqué à son nom</label>
+            <label className="row small" style={{ gap: 6, color: "var(--muted)" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({welcomeParts(s).nowEur} €)</label>
+            <label className="row small" style={{ gap: 6, color: "var(--muted)" }}><input type="checkbox" name="tshirt" /> 👕 T-shirt floqué à son nom</label>
             <button className="btn accent">Envoyer l'invitation</button>
           </div>
         </form>
         {envoye && <div className="notice">✓ Invitation envoyée à {envoye}. Sa fiche arrivera ici, dans les candidatures, avec les cadeaux déjà cochés.</div>}
         {erreur_invit && <div className="error">{erreur_invit}</div>}
         {lien && (
-          <div className="stack" style={{ gap: 4, background: "#222", borderRadius: 10, padding: 12 }}>
+          <div className="stack" style={{ gap: 4, background: "var(--well)", borderRadius: 10, padding: 12 }}>
             <div className="display" style={{ color: "var(--accent)", wordBreak: "break-all" }}>{site}/invitation/{encodeURIComponent(lien)}</div>
             <div className="tiny muted">Valable 30 jours, utilisable une fois. Copiez-le et envoyez-le par message Instagram, SMS ou e-mail.</div>
           </div>
@@ -80,7 +80,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
               <div style={{ fontWeight: 700, fontSize: 18 }}>
                 {c.full_name}
                 {ageFrom(c.birth_date) !== null && <span className="muted" style={{ fontWeight: 400 }}> · {ageFrom(c.birth_date)} ans</span>}
-                {(ageFrom(c.birth_date) ?? 99) < 18 && <span className="tag" style={{ marginLeft: 8, background: "#FBE3E1", color: "var(--bad)" }}>Mineur·e</span>}
+                {(ageFrom(c.birth_date) ?? 99) < 18 && <span className="tag" style={{ marginLeft: 8, background: "rgba(120,20,12,.55)", color: "var(--bad)" }}>Mineur·e</span>}
               </div>
               <div className="tiny muted">{[c.email, c.phone, c.source, `reçue le ${date(c.created_at)}`].filter(Boolean).join(" · ")}</div>
             </div>

@@ -43,7 +43,7 @@ export default async function Ambassadeurs({ searchParams }: { searchParams: Pro
                 <td>
                   <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {photos[i.id] ? <img src={photos[i.id]} alt="" style={{ width: 36, height: 36, borderRadius: 18, objectFit: "cover", flex: "none" }} /> : <span style={{ width: 36, height: 36, borderRadius: 18, background: "#E9E5DC", flex: "none" }} />}
+                    {photos[i.id] ? <img src={photos[i.id]} alt="" style={{ width: 36, height: 36, borderRadius: 18, objectFit: "cover", flex: "none" }} /> : <span style={{ width: 36, height: 36, borderRadius: 18, background: "var(--card-hi)", flex: "none" }} />}
                     <div><Link href={`/admin/ambassadeurs/${i.id}`} style={{ color: "inherit" }}><b>{i.full_name}</b></Link><div className="tiny muted">{i.email}</div></div>
                   </div>
                 </td>

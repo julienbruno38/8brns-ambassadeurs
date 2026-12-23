@@ -45,7 +45,7 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
               <img src={photo} alt={i.full_name} style={{ width: 84, height: 84, borderRadius: 42, objectFit: "cover" }} />
             </a>
           ) : (
-            <div style={{ width: 84, height: 84, borderRadius: 42, background: "#E9E5DC", display: "grid", placeItems: "center", fontSize: 12 }} className="muted">pas de photo</div>
+            <div style={{ width: 84, height: 84, borderRadius: 42, background: "var(--card-hi)", display: "grid", placeItems: "center", fontSize: 12 }} className="muted">pas de photo</div>
           )}
           <div>
             <h1 style={{ margin: 0 }}>{i.full_name}</h1>

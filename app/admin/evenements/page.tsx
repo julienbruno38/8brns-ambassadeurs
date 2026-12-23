@@ -39,7 +39,7 @@ export default async function EvenementsAdmin() {
         <div className="card stack">
           <h3>Propositions des influenceurs</h3>
           {(proposals ?? []).map((p: any) => (
-            <div key={p.id} className="stack" style={{ gap: 8, borderTop: "1px solid #ECE8E0", paddingTop: 10 }}>
+            <div key={p.id} className="stack" style={{ gap: 8, borderTop: "1px solid var(--line)", paddingTop: 10 }}>
               <div>
                 <b>{p.title} · {date(p.starts_on)}{p.place ? ` · ${p.place}` : ""}</b>
                 <div className="small muted">

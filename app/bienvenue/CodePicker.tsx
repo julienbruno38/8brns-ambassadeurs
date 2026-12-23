@@ -26,7 +26,7 @@ export default function CodePicker({ discount }: { discount: number }) {
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15))}
           placeholder="LEA10"
           autoCapitalize="characters"
-          style={{ fontFamily: "Space Grotesk", fontSize: 24, letterSpacing: 2, border: "2px solid #111" }}
+          style={{ fontSize: 24, letterSpacing: 2, border: "2px solid var(--accent)" }}
         />
       </label>
       {status && <div className={status.ok ? "ok small" : "bad small"} style={{ fontWeight: 600 }}>{status.message}</div>}

@@ -25,7 +25,7 @@ export default function Cart({ products, available, ppe }: { products: ShopProdu
           const current = variants.get(chosen[p.id] ?? options[0]?.id ?? "");
           return (
             <div key={p.id} className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              {p.image ? <img src={p.image} alt={p.title} style={{ width: "100%", aspectRatio: "1", objectFit: "cover" }} /> : <div style={{ aspectRatio: "1", background: "#E3DED3" }} />}
+              {p.image ? <img src={p.image} alt={p.title} style={{ width: "100%", aspectRatio: "1", objectFit: "cover" }} /> : <div style={{ aspectRatio: "1", background: "var(--card-hi)" }} />}
               <div className="stack" style={{ padding: 10, gap: 6, flex: 1 }}>
                 <div style={{ fontWeight: 600, fontSize: 14 }}>{p.title}</div>
                 <div className="small muted">{current ? `${Math.round(current.price * ppe).toLocaleString("fr-FR")} pts` : "Épuisé"}</div>
@@ -41,7 +41,7 @@ export default function Cart({ products, available, ppe }: { products: ShopProdu
         })}
       </div>
       <div style={{ height: 120 }} />
-      <form action={placeOrder} className="card dark stack" style={{ position: "fixed", left: 12, right: 12, bottom: 84, maxWidth: 456, margin: "0 auto", gap: 8, zIndex: 9 }}>
+      <form action={placeOrder} className="card stack dock" style={{ gap: 8 }}>
         <input type="hidden" name="lines" value={JSON.stringify(Object.entries(cart).map(([variantId, quantity]) => ({ variantId, quantity })))} />
         {count > 0 && (
           <div className="tiny" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -56,7 +56,7 @@ export default function Cart({ products, available, ppe }: { products: ShopProdu
           <div>
             <div className="tiny muted">Panier · livraison offerte en point relais</div>
             <b>{count ? `${count} article(s) · ${total.toLocaleString("fr-FR")} pts` : "Vide"}</b>
-            {total > available && <div className="tiny" style={{ color: "#FFB4AB" }}>Il te manque {(total - available).toLocaleString("fr-FR")} pts</div>}
+            {total > available && <div className="tiny" style={{ color: "var(--bad)" }}>Il te manque {(total - available).toLocaleString("fr-FR")} pts</div>}
           </div>
           <button className="btn accent" disabled={!count || total > available}>Commander</button>
         </div>

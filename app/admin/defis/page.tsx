@@ -145,7 +145,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
         <div className="card stack">
           <h3>{proofs!.length} preuve(s) à valider</h3>
           {shown.map((p: any) => (
-            <div key={p.id} className="row between" style={{ borderTop: "1px solid #ECE8E0", paddingTop: 10 }}>
+            <div key={p.id} className="row between" style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
               <div>
                 <b>{p.influencers?.full_name}</b> {p.influencers?.instagram} · {p.challenges?.title} (+{p.challenges?.reward_points} pts)
                 <div className="tiny muted">Envoyé le {new Date(p.created_at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })} · {p.challenges?.period === "once" ? "défi à faire une seule fois" : `défi ${PERIODS[p.challenges?.period]?.toLowerCase()}, pour la ${periodLabel(p.period_key)}`}</div>
@@ -160,7 +160,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
                     {p.images.map((src: string, i: number) => (
                       <a key={i} href={src} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={src} alt={`Capture ${i + 1}`} style={{ width: 90, height: 120, objectFit: "cover", borderRadius: 8, border: "1px solid #ECE8E0" }} />
+                        <img src={src} alt={`Capture ${i + 1}`} style={{ width: 90, height: 120, objectFit: "cover", borderRadius: 8, border: "1px solid var(--line)" }} />
                       </a>
                     ))}
                   </div>
@@ -171,7 +171,7 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
                     {p.lastImages.map((src: string, i: number) => (
                       <a key={i} href={src} target="_blank" rel="noreferrer">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={src} alt={`Ancienne capture ${i + 1}`} style={{ width: 54, height: 72, objectFit: "cover", borderRadius: 6, border: "1px solid #ECE8E0" }} />
+                        <img src={src} alt={`Ancienne capture ${i + 1}`} style={{ width: 54, height: 72, objectFit: "cover", borderRadius: 6, border: "1px solid var(--line)" }} />
                       </a>
                     ))}
                   </div>
