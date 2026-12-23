@@ -1,3 +1,4 @@
+import { welcomeParts } from "@/lib/welcome";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings, levelFor, LEVEL_LABEL, normalizeCode } from "@/lib/points";
 import { listShopCodes, shopifyConfigured, type ShopCode } from "@/lib/shopify";
@@ -94,7 +95,7 @@ export default async function ImportShopify({ searchParams }: { searchParams: Pr
           {tout ? <a href="/admin/import">Masquer les codes expirés et les codes génériques</a> : <a href="/admin/import?tout=1">Afficher aussi les codes expirés et les codes génériques (cartes cadeaux, newsletter…)</a>}
         </p>
         <div className="card stack" style={{ gap: 8 }}>
-          <label className="row small"><input type="checkbox" name="welcome" /> Leur offrir aussi le bon de bienvenue de {s.welcome_points / s.points_per_euro} €</label>
+          <label className="row small"><input type="checkbox" name="welcome" /> Leur offrir aussi le bon de bienvenue ({welcomeParts(s).nowEur} €)</label>
           <label className="row small"><input type="checkbox" name="past_points" /> Leur donner des points pour leurs ventes passées (CA × taux de leur niveau)</label>
           <label className="row small"><input type="checkbox" name="send_email" /> Leur envoyer tout de suite l'e-mail de bienvenue pour se connecter</label>
         </div>

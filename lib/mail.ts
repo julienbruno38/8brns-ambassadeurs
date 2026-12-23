@@ -1,5 +1,6 @@
 import "server-only";
 import type { Settings } from "@/lib/points";
+import { welcomeParts } from "@/lib/welcome";
 
 /** Envoi d'e-mails via l'API Brevo (clé BREVO_API_KEY). Sans clé, rien n'est envoyé. */
 export const mailConfigured = () => Boolean(process.env.BREVO_API_KEY);
@@ -57,7 +58,7 @@ export function welcomeEmail(opts: { fullName: string; email: string; code: stri
   const first = esc(opts.fullName.split(" ")[0] || opts.fullName);
   const code = esc(opts.code);
   const login = `${site()}/connexion?email=${encodeURIComponent(opts.email)}`;
-  const welcomeEur = s.welcome_points / s.points_per_euro;
+  const { now, nowEur, laterEur } = welcomeParts(s);
   const inner = `
 <tr><td style="padding:18px 30px 4px;font-size:28px;line-height:1.2;font-weight:bold">Bienvenue dans la team, ${first} 🖤</td></tr>
 ${p("Ta candidature est acceptée : tu fais maintenant partie des ambassadeurs 8BRNS. On est vraiment contents de t'avoir avec nous. Voici tout ce qu'il faut savoir pour bien démarrer.")}
@@ -66,7 +67,7 @@ ${h("Ton code perso")}
 <tr><td style="padding:6px 30px"><div style="border:2px solid ${ACCENT};border-radius:14px;padding:16px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:3px;color:${ACCENT}">${code}</div></td></tr>
 ${p(`Avec ce code, ta communauté profite de <b>−${s.customer_discount} %</b> sur tout le site <a href="${shop()}" style="color:${ACCENT}">8bornes.com</a>. Partage-le en story, en bio, en légende : chaque commande passée avec ton code compte pour toi.`)}
 
-${opts.welcome || opts.tshirt ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${welcomeEur} € offerts en points`, `${s.welcome_points} points déjà crédités sur ton compte, pour choisir tes premières tenues 8BRNS.`) : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter fièrement les couleurs de la team. Indique ta taille de T-shirt (coupe oversize) dans ton profil de l'app, et on s'occupe du reste.") : ""}` : ""}
+${opts.welcome || opts.tshirt || laterEur ? `${h([opts.welcome, opts.tshirt, laterEur].filter(Boolean).length > 1 ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${nowEur} € offerts en points`, `${now} points déjà crédités sur ton compte, pour choisir ta première tenue 8BRNS.`) : ""}${laterEur ? gift("⚡", `${laterEur} € ${opts.welcome ? "de plus " : ""}à ta première vente`, "Débloqués tout de suite, dès la première commande d'un client avec ton code.") : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter fièrement les couleurs de la team. Indique ta taille de T-shirt (coupe oversize) dans ton profil de l'app, et on s'occupe du reste.") : ""}` : ""}
 
 ${h("Comment tu gagnes des tenues")}
 ${li([
@@ -138,7 +139,7 @@ ${p('<br><b>Julien</b><br><span style="color:#8c877e">8BRNS</span>')}`;
 export function invitationEmail(opts: { name?: string | null; link: string; welcome: boolean; tshirt: boolean; s: Settings }) {
   const { s } = opts;
   const first = opts.name?.trim() ? esc(opts.name.trim().split(" ")[0]) : "";
-  const welcomeEur = s.welcome_points / s.points_per_euro;
+  const { nowEur, laterEur } = welcomeParts(s);
   const gifts = opts.welcome || opts.tshirt;
   const inner = `
 <tr><td style="padding:18px 30px 4px;font-size:28px;line-height:1.2;font-weight:bold">${first ? `${first}, ` : ""}on aimerait t'avoir dans la team 🖤</td></tr>
@@ -152,7 +153,7 @@ ${li([
   "Des <b>défis</b> simples et réguliers, et un classement de la team.",
   "L'<b>agenda des compét</b> de la team et des <b>événements</b> soutenus par la marque.",
 ])}
-${gifts ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${welcomeEur} € offerts`, "Crédités sur ton compte dès ton arrivée, pour choisir tes premières tenues 8BRNS.") : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter les couleurs de la team.") : ""}` : ""}
+${gifts ? `${h(opts.welcome && opts.tshirt ? "Tes cadeaux de bienvenue" : "Ton cadeau de bienvenue")}${opts.welcome ? gift("🎁", `${nowEur} € offerts`, `Crédités sur ton compte dès ton arrivée, pour choisir ta première tenue 8BRNS.${laterEur ? ` Et ${laterEur} € de plus dès la première commande passée avec ton code.` : ""}`) : ""}${opts.tshirt ? gift("👕", "Ton T-shirt floqué à ton nom", "Une pièce unique, rien que pour toi, pour porter les couleurs de la team.") : ""}` : ""}
 
 ${h("Ton appli ambassadeur")}
 ${p("Tout se passe dans une appli sur ton téléphone : ton code, tes points, les défis du moment, le classement, l'agenda des compét et les événements. Connexion par e-mail, sans mot de passe.")}

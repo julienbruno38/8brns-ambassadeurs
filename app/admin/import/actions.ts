@@ -1,4 +1,5 @@
 "use server";
+import { welcomeRow } from "@/lib/welcome";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -50,7 +51,7 @@ export async function importCodes(form: FormData) {
 
     const ledger: any[] = [];
     if (giveWelcome) {
-      ledger.push({ influencer_id: inf.id, delta: s.welcome_points, kind: "welcome", label: `Bon de bienvenue (${s.welcome_points / s.points_per_euro} €)` });
+      ledger.push(welcomeRow(inf.id, s));
     }
     if (givePast && sales > 0) {
       ledger.push({ influencer_id: inf.id, delta: pointsForSale(sales, level, s), kind: "manual", label: "Ventes réalisées avant l'app" });

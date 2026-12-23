@@ -1,4 +1,5 @@
 "use server";
+import { welcomeRow } from "@/lib/welcome";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -56,12 +57,7 @@ export async function addAmbassador(form: FormData) {
   if (error || !inf) fail("enregistrement impossible");
 
   if (form.get("welcome") === "on") {
-    await db.from("points_ledger").insert({
-      influencer_id: inf!.id,
-      delta: s.welcome_points,
-      kind: "welcome",
-      label: `Bon de bienvenue (${s.welcome_points / s.points_per_euro} €)`,
-    });
+    await db.from("points_ledger").insert(welcomeRow(inf!.id, s));
   }
   const redirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`;
   const { error: e } = await db.auth.admin.inviteUserByEmail(email, { redirectTo, data: { full_name: fullName } });

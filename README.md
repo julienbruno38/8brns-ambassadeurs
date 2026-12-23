@@ -14,7 +14,7 @@ Technique : Next.js 15, Supabase (base de données, connexion par e-mail, temps 
 | Taux Bronze / Argent / Or | 8 % / 10 % / 12 % des ventes |
 | Seuils des niveaux | Argent dès 1 000 €, Or dès 5 000 € de ventes cumulées |
 | Valeur des points | 10 points = 1 € |
-| Bon de bienvenue | 1 000 points (100 €), crédité à l'acceptation |
+| Bon de bienvenue | 800 points (80 €) à l'acceptation si la case est cochée, et 200 points (20 €) pour tous à la première commande d'un client avec le code |
 | Remise clients | -10 % avec le code |
 | Points en attente | 30 jours (délai de retour), puis disponibles |
 | Parrainage | 500 points quand le filleul atteint 10 ventes |
@@ -80,7 +80,7 @@ Dans Shopify : **Boutique en ligne > Pages > Ajouter une page** « Devenir ambas
 
 1. Connectez-vous sur `/connexion` avec un e-mail listé dans `ADMIN_EMAILS` : vous arrivez sur `/admin`.
 2. Dans **Candidatures**, créez un lien d'invitation et ouvrez-le sur votre téléphone. Remplissez le formulaire.
-3. Acceptez la candidature. Le code est créé sur Shopify, le bon de 100 € est crédité et l'e-mail de connexion part.
+3. Acceptez la candidature. Le code est créé sur Shopify, le bon de 80 € est crédité (puis 20 € à la première vente) et l'e-mail de connexion part.
 4. Passez une commande test avec le code : la vente et les points apparaissent en direct dans l'app.
 
 ## App mobile

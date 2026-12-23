@@ -1,3 +1,4 @@
+import { welcomeParts } from "@/lib/welcome";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/points";
 import { date, fmt } from "@/lib/format";
@@ -44,7 +45,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
             <label className="field" style={{ color: "#ddd" }}>E-mail<input name="email" type="email" required placeholder="prenom@mail.com" autoComplete="off" /></label>
           </div>
           <div className="row" style={{ alignItems: "center" }}>
-            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)</label>
+            <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({welcomeParts(s).nowEur} €)</label>
             <label className="row small" style={{ gap: 6, color: "#ddd" }}><input type="checkbox" name="tshirt" /> 👕 T-shirt floqué à son nom</label>
             <button className="btn accent">Envoyer l'invitation</button>
           </div>
@@ -61,7 +62,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
       </div>
       {erreur && <div className="error">Candidature non acceptée : {erreur}</div>}
       <p className="muted">
-        En acceptant, le code promo que vous indiquez est créé sur la boutique (-{s.customer_discount} % pour ses clients), le bon de {s.welcome_points / s.points_per_euro} € est crédité
+        En acceptant, le code promo que vous indiquez est créé sur la boutique (-{s.customer_discount} % pour ses clients), le bon de {welcomeParts(s).nowEur} € est crédité si la case est cochée (et {welcomeParts(s).laterEur} € pour tous à la première commande d'un client)
         et l'ambassadeur reçoit un e-mail pour se connecter.
       </p>
       {(pending ?? []).length === 0 && <div className="card muted">Aucune candidature en attente.</div>}
@@ -126,7 +127,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
                 <input name="code" required minLength={4} maxLength={15} defaultValue={`${normalizeCode(String(c.full_name).split(" ")[0])}10`} style={{ fontFamily: "Space Grotesk", fontWeight: 700, letterSpacing: 1, width: 150 }} />
               </label>
               <label className="row small" style={{ gap: 6, minHeight: 46 }}>
-                <input type="checkbox" name="welcome" defaultChecked={promise[c.invite_id]?.welcome ?? true} /> 🎁 Bon de bienvenue ({s.welcome_points / s.points_per_euro} €)
+                <input type="checkbox" name="welcome" defaultChecked={promise[c.invite_id]?.welcome ?? true} /> 🎁 Bon de bienvenue ({welcomeParts(s).nowEur} €)
               </label>
               <label className="row small" style={{ gap: 6, minHeight: 46 }}>
                 <input type="checkbox" name="tshirt" defaultChecked={promise[c.invite_id]?.tshirt ?? false} /> 👕 T-shirt floqué à son nom
