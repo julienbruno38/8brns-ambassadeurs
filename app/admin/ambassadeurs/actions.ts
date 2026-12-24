@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { adminEmails, requireAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { adminEmails } from "@/lib/admins";
 
 export async function saveAmbassadorAdmin(form: FormData) {
   const { db } = await requireAdmin();

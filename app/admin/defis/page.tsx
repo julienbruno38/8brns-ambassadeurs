@@ -37,17 +37,18 @@ export default async function Defis({ searchParams }: { searchParams: Promise<{ 
   ]);
   // Validations passées du même défi par la même personne (défis « chaque semaine / chaque mois ») : pour comparer avec ce qui a déjà été payé.
   const pending = proofs ?? [];
-  const { data: past } = pending.length
-    ? await db.from("challenge_completions").select("challenge_id, influencer_id, period_key, proof_url, created_at").eq("status", "done")
-        .in("challenge_id", [...new Set(pending.map((p: any) => p.challenge_id))]).in("influencer_id", [...new Set(pending.map((p: any) => p.influencer_id))])
-        .order("created_at", { ascending: false })
-    : { data: [] as any[] };
-
   // Doublons : un même défi avec preuve validé plusieurs fois pour la même personne (semaines ou mois différents).
   const manualIds = (challenges ?? []).filter((c: any) => c.metric === "manual").map((c: any) => c.id);
-  const { data: doneManual } = manualIds.length
-    ? await db.from("challenge_completions").select("id, challenge_id, influencer_id, period_key, created_at, influencers(full_name)").eq("status", "done").in("challenge_id", manualIds).order("created_at")
-    : { data: [] as any[] };
+  const [{ data: past }, { data: doneManual }] = await Promise.all([
+    pending.length
+      ? db.from("challenge_completions").select("challenge_id, influencer_id, period_key, proof_url, created_at").eq("status", "done")
+          .in("challenge_id", [...new Set(pending.map((p: any) => p.challenge_id))]).in("influencer_id", [...new Set(pending.map((p: any) => p.influencer_id))])
+          .order("created_at", { ascending: false })
+      : { data: [] as any[] },
+    manualIds.length
+      ? db.from("challenge_completions").select("id, challenge_id, influencer_id, period_key, created_at, influencers(full_name)").eq("status", "done").in("challenge_id", manualIds).order("created_at")
+      : { data: [] as any[] },
+  ]);
   const groups = new Map<string, any[]>();
   for (const d of doneManual ?? []) groups.set(`${d.challenge_id}|${d.influencer_id}`, [...(groups.get(`${d.challenge_id}|${d.influencer_id}`) ?? []), d]);
   const dupGroups = [...groups.values()].filter((g) => g.length > 1);

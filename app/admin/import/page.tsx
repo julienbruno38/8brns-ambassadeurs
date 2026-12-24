@@ -13,15 +13,16 @@ const looksGeneric = (c: ShopCode) => /^[0-9A-F]{10,}$/i.test(c.code) || /BIENVE
 export default async function ImportShopify({ searchParams }: { searchParams: Promise<{ importes?: string; erreurs?: string; tout?: string; rattrapage?: string }> }) {
   const { importes, erreurs, tout, rattrapage } = await searchParams;
   const { db } = await requireAdmin();
-  const s = await getSettings(db);
 
   let codes: ShopCode[] = [];
   let loadError: string | null = null;
-  if (!shopifyConfigured()) loadError = "La boutique Shopify n'est pas reliée.";
-  else {
-    try { codes = await listShopCodes(); } catch (e) { loadError = (e as Error).message.slice(0, 300); }
-  }
-  const { data: existing } = await db.from("influencers").select("code");
+  const loadCodes = async () => {
+    if (!shopifyConfigured()) loadError = "La boutique Shopify n'est pas reliée.";
+    else {
+      try { codes = await listShopCodes(); } catch (e) { loadError = (e as Error).message.slice(0, 300); }
+    }
+  };
+  const [s, { data: existing }] = await Promise.all([getSettings(db), db.from("influencers").select("code"), loadCodes()]);
   const taken = new Set((existing ?? []).map((i: any) => i.code).filter(Boolean));
   const salesKnown = codes.some((c) => c.sales !== null);
 

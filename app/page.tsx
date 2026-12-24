@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { getUser, adminEmails } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
+import { adminEmails } from "@/lib/admins";
 
 export default async function Home() {
   const user = await getUser();

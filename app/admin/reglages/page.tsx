@@ -20,8 +20,8 @@ const LABELS: [string, string][] = [
 
 export default async function Reglages() {
   const { db } = await requireAdmin();
-  const s = await getSettings(db);
-  const [{ data: infs }, { data: recent }] = await Promise.all([
+  const [s, { data: infs }, { data: recent }] = await Promise.all([
+    getSettings(db),
     db.from("influencers").select("id, full_name, code, status").in("status", ["active", "paused"]).order("full_name"),
     db.from("points_ledger").select("*, influencers(full_name)").eq("kind", "manual").order("created_at", { ascending: false }).limit(10),
   ]);

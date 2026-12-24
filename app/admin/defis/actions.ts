@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { adminEmails, requireAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { adminEmails } from "@/lib/admins";
 import { redirect } from "next/navigation";
 import { notify } from "@/lib/push";
 import { proofAllowance } from "@/lib/points";

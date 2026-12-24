@@ -19,17 +19,17 @@ function SupportFields({ defaultSupport }: { defaultSupport?: string }) {
 
 export default async function EvenementsAdmin() {
   const { db } = await requireAdmin();
-  const [{ data: events }, { data: apps }, { data: proposals }] = await Promise.all([
+  const today = new Date().toISOString().slice(0, 10);
+  const [{ data: events }, { data: apps }, { data: proposals }, { data: comps }] = await Promise.all([
     db.from("events").select("*").order("starts_on", { ascending: false }).limit(30),
     db.from("event_applications").select("*, influencers(full_name, instagram, followers, total_sales)").order("created_at"),
     db.from("event_proposals").select("*, influencers(full_name, instagram)").eq("status", "pending").order("created_at"),
+    db
+      .from("competitions")
+      .select("*, competition_entries(category, result, influencers(full_name, code)), competition_cheers(influencer_id)")
+      .gte("starts_on", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10))
+      .order("starts_on"),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: comps } = await db
-    .from("competitions")
-    .select("*, competition_entries(category, result, influencers(full_name, code)), competition_cheers(influencer_id)")
-    .gte("starts_on", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10))
-    .order("starts_on");
 
   return (
     <>

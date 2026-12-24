@@ -17,17 +17,19 @@ import { photoUrls } from "@/lib/photos";
 export default async function Candidatures({ searchParams }: { searchParams: Promise<{ lien?: string; erreur?: string; envoye?: string; erreur_invit?: string }> }) {
   const { lien, erreur, envoye, erreur_invit } = await searchParams;
   const { db } = await requireAdmin();
-  const s = await getSettings(db);
   const mailOk = mailConfigured();
-  const [{ data: pending }, { data: invites }] = await Promise.all([
+  const [s, { data: pending }, { data: invites }] = await Promise.all([
+    getSettings(db),
     db.from("influencers").select("*").eq("status", "pending").order("created_at"),
     db.from("invites").select("*").is("used_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(10),
   ]);
   const site = process.env.NEXT_PUBLIC_SITE_URL;
-  const photos = await photoUrls(db, (pending ?? []).map((c: any) => c.id));
   // Cadeaux promis dans l'invitation : pré-cochés à l'acceptation
   const inviteIds = (pending ?? []).map((c: any) => c.invite_id).filter(Boolean);
-  const { data: promised } = inviteIds.length ? await db.from("invites").select("*").in("id", inviteIds) : { data: [] };
+  const [photos, { data: promised }] = await Promise.all([
+    photoUrls(db, (pending ?? []).map((c: any) => c.id)),
+    inviteIds.length ? db.from("invites").select("*").in("id", inviteIds) : { data: [] },
+  ]);
   const promise = Object.fromEntries((promised ?? []).map((i: any) => [i.id, invitedGifts(i.token)]));
 
   return (

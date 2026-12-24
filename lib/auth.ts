@@ -3,13 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { adminDb } from "@/lib/supabase/admin";
-
-export function adminEmails() {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
+import { adminEmails } from "@/lib/admins";
 
 /** Compte connecté, vérifié une seule fois par affichage (cache), même si la mise en page et la page le demandent toutes les deux. */
 export const getUser = cache(async () => {
@@ -36,7 +30,7 @@ const currentInfluencer = cache(async () => {
     }
   }
   if (!inf) {
-    if (user.email && adminEmails().includes(user.email.toLowerCase())) redirect("/admin");
+    if (user.email && adminEmails().includes(user.email.toLowerCase())) redirect("/admin?memoriser=1"); // voir middleware.ts
     redirect("/connexion?erreur=inconnu");
   }
   if (inf.status === "pending") redirect("/connexion?erreur=attente");

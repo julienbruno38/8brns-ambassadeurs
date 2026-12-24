@@ -14,16 +14,16 @@ export default async function Fiche({ params, searchParams }: { params: Promise<
   const { id } = await params;
   const { ok, erreur, suppr } = await searchParams;
   const { db } = await requireAdmin();
-  const s = await getSettings(db);
-  const { data: i } = await db.from("influencers").select("*").eq("id", id).maybeSingle();
+  const [s, { data: i }] = await Promise.all([getSettings(db), db.from("influencers").select("*").eq("id", id).maybeSingle()]);
   if (!i) notFound();
-  const [{ data: bal }, { data: orders }, { data: ledger }, { data: referrer }] = await Promise.all([
+  const [{ data: bal }, { data: orders }, { data: ledger }, { data: referrer }, photo, photoDl] = await Promise.all([
     db.from("influencer_balances").select("*").eq("influencer_id", id).maybeSingle(),
     db.from("orders").select("*").eq("influencer_id", id).order("created_at", { ascending: false }).limit(10),
     db.from("points_ledger").select("*").eq("influencer_id", id).order("created_at", { ascending: false }).limit(10),
     i.referred_by ? db.from("influencers").select("id, full_name").eq("id", i.referred_by).maybeSingle() : Promise.resolve({ data: null }),
+    photoUrl(db, i.id),
+    photoUrl(db, i.id, true),
   ]);
-  const [photo, photoDl] = await Promise.all([photoUrl(db, i.id), photoUrl(db, i.id, true)]);
   const age = ageFrom(i.birth_date);
   const socials: [string, string][] = [];
   const all = { instagram: i.instagram, tiktok: i.tiktok, ...(i.socials ?? {}) } as Record<string, string | null>;
