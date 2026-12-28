@@ -17,7 +17,8 @@ export async function createInvite(form: FormData) {
   const email = v("email").toLowerCase() || null;
   const welcome = form.get("welcome") === "on";
   const tshirt = form.get("tshirt") === "on";
-  const back = (q: Record<string, string>) => redirect(`/admin/candidatures?${new URLSearchParams(q)}`);
+  const page = form.get("from") === "ajouter" ? "/admin/ajouter" : "/admin/candidatures";
+  const back = (q: Record<string, string>) => redirect(`${page}?${new URLSearchParams(q)}`);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) back({ erreur_invit: "adresse e-mail invalide" });
 
   if (email) {

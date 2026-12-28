@@ -10,7 +10,8 @@ const invitedGifts = (token: string) => {
   return { welcome: m ? m[1].includes("b") : undefined, tshirt: m ? m[1].includes("t") : undefined };
 };
 import { SOCIALS, ageFrom, socialUrl } from "@/lib/socials";
-import { normalizeCode } from "@/lib/points";
+import { suggestCode } from "@/lib/points";
+import InviteForm from "@/components/InviteForm";
 import { mailConfigured } from "@/lib/mail";
 import { photoUrls } from "@/lib/photos";
 
@@ -31,35 +32,20 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
     inviteIds.length ? db.from("invites").select("*").in("id", inviteIds) : { data: [] },
   ]);
   const promise = Object.fromEntries((promised ?? []).map((i: any) => [i.id, invitedGifts(i.token)]));
+  // Codes déjà pris, pour proposer un code libre (prénom + 10) à chaque candidature
+  const { data: codes } = (pending ?? []).length ? await db.from("influencers").select("code").not("code", "is", null) : { data: [] };
+  const taken = new Set<string>((codes ?? []).map((r: any) => String(r.code).toUpperCase()));
+  const proposed: Record<string, string> = {};
+  for (const c of pending ?? []) {
+    proposed[c.id] = suggestCode(c.full_name, taken);
+    taken.add(proposed[c.id]);
+  }
 
   return (
     <>
       <h1>Candidatures</h1>
       <div className="card dark stack">
-        <h3>Inviter un futur ambassadeur</h3>
-        <p className="tiny muted" style={{ margin: 0 }}>
-          {mailOk
-            ? "La personne reçoit tout de suite une invitation signée Julien : présentation du programme et de l'appli, cadeaux cochés ci-dessous et lien pour remplir elle-même sa fiche (prénom, réseaux…)."
-            : "L'envoi d'e-mails n'est pas encore activé : vous obtenez le lien à envoyer vous-même."}
-        </p>
-        <form action={createInvite} className="stack" style={{ gap: 10 }}>
-          <div className="row" style={{ alignItems: "flex-end" }}>
-            <label className="field" style={{ color: "var(--muted)" }}>E-mail<input name="email" type="email" required placeholder="prenom@mail.com" autoComplete="off" /></label>
-          </div>
-          <div className="row" style={{ alignItems: "center" }}>
-            <label className="row small" style={{ gap: 6, color: "var(--muted)" }}><input type="checkbox" name="welcome" /> 🎁 Bon de bienvenue ({welcomeParts(s).nowEur} €)</label>
-            <label className="row small" style={{ gap: 6, color: "var(--muted)" }}><input type="checkbox" name="tshirt" /> 👕 T-shirt floqué à son nom</label>
-            <button className="btn accent">Envoyer l'invitation</button>
-          </div>
-        </form>
-        {envoye && <div className="notice">✓ Invitation envoyée à {envoye}. Sa fiche arrivera ici, dans les candidatures, avec les cadeaux déjà cochés.</div>}
-        {erreur_invit && <div className="error">{erreur_invit}</div>}
-        {lien && (
-          <div className="stack" style={{ gap: 4, background: "var(--well)", borderRadius: 10, padding: 12 }}>
-            <div className="display" style={{ color: "var(--accent)", wordBreak: "break-all" }}>{site}/invitation/{encodeURIComponent(lien)}</div>
-            <div className="tiny muted">Valable 30 jours, utilisable une fois. Copiez-le et envoyez-le par message Instagram, SMS ou e-mail.</div>
-          </div>
-        )}
+        <InviteForm s={s} mailOk={mailOk} envoye={envoye} erreur={erreur_invit} lien={lien} />
         <div className="tiny muted">Page publique (à mettre sur votre site Shopify) : {site}/devenir-ambassadeur</div>
       </div>
       {erreur && <div className="error">Candidature non acceptée : {erreur}</div>}
@@ -126,7 +112,7 @@ export default async function Candidatures({ searchParams }: { searchParams: Pro
               <input type="hidden" name="id" value={c.id} />
               <label className="field small">
                 Code promo à créer
-                <input name="code" required minLength={4} maxLength={15} defaultValue={`${normalizeCode(String(c.full_name).split(" ")[0])}10`} style={{ fontFamily: "Space Grotesk", fontWeight: 700, letterSpacing: 1, width: 150 }} />
+                <input name="code" required minLength={4} maxLength={15} defaultValue={proposed[c.id]} style={{ fontFamily: "Space Grotesk", fontWeight: 700, letterSpacing: 1, width: 150 }} />
               </label>
               <label className="row small" style={{ gap: 6, minHeight: 46 }}>
                 <input type="checkbox" name="welcome" defaultChecked={promise[c.invite_id]?.welcome ?? true} /> 🎁 Bon de bienvenue ({welcomeParts(s).nowEur} €)
