@@ -13,6 +13,7 @@ export default async function DevenirAmbassadeur({ searchParams }: { searchParam
       <main className="stack">
         <div className="brand">8BRNS</div>
         <h1 style={{ fontSize: 34 }}>Deviens ambassadeur</h1>
+        <div className="notice small">Déjà ambassadeur ? <a href="/connexion">Accède à ton espace</a></div>
         <p className="muted">
           Tu veux représenter 8BRNS ? Présente-toi, partage tes réseaux et dis-nous ce que tu aimerais faire avec la marque. On revient vers toi rapidement.
         </p>

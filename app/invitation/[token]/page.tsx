@@ -19,7 +19,7 @@ export default async function Invitation({ params, searchParams }: { params: Pro
         {!valid ? (
           <>
             <h1>Lien expiré</h1>
-            <p className="muted">Ce lien d'invitation a déjà été utilisé ou a expiré. Demande un nouveau lien à la marque.</p>
+            <p className="muted">Ce lien d'invitation a déjà été utilisé ou a expiré. Demande un nouveau lien à la marque. Si ta candidature est déjà acceptée, <a href="/connexion">connecte-toi à ton espace</a>.</p>
           </>
         ) : (
           <>
