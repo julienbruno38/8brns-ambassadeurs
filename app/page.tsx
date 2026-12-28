@@ -4,7 +4,8 @@ import { adminEmails } from "@/lib/admins";
 
 export default async function Home() {
   const user = await getUser();
-  if (!user) redirect("/devenir-ambassadeur");
+  // Pas connecté : écran de connexion (lien « Candidater » dessous). Avant, on tombait sur la candidature, même déjà ambassadeur.
+  if (!user) redirect("/connexion");
   if (user.email && adminEmails().includes(user.email.toLowerCase())) redirect("/admin");
   redirect("/app");
 }
