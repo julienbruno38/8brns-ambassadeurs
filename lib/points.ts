@@ -58,6 +58,16 @@ export function normalizeCode(raw: string) {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15);
 }
 
+/** Code proposé automatiquement : prénom + 10 (ex. SALOME10), sinon prénom + initiale du nom, sinon 11, 12… */
+export function suggestCode(fullName: string, taken: Set<string>) {
+  // Accents retirés (Salomé → SALOME), pas supprimés
+  const [first = "", ...rest] = String(fullName).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().split(/\s+/);
+  const base = normalizeCode(first).slice(0, 12) || "TEAM";
+  const initial = normalizeCode(rest.join(""))[0] ?? "";
+  const tries = [`${base}10`, ...(initial ? [`${base}${initial}10`] : []), ...Array.from({ length: 9 }, (_, i) => `${base}${11 + i}`)];
+  return tries.find((c) => !taken.has(c)) ?? `${base}${Date.now() % 100}`;
+}
+
 /** Recalcule le CA cumulé et le niveau d'un ambassadeur. */
 export async function refreshLevel(db: SupabaseClient, influencerId: string, s: Settings) {
   const { data } = await db.from("orders").select("amount, refunded, status").eq("influencer_id", influencerId);
