@@ -87,7 +87,8 @@ export async function ambassadorsPdf(people: PdfPerson[], today: string): Promis
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle("Ambassadeurs 8BRNS");
-  const f: Fonts = { bold: await doc.embedFont(grotesk, { subset: true }), text: await doc.embedFont(inter, { subset: true }) };
+  // Inter est une police variable : la réduire (subset) fait disparaître des lettres, on l’intègre entière.
+  const f: Fonts = { bold: await doc.embedFont(grotesk, { subset: true }), text: await doc.embedFont(inter, { subset: false }) };
   const logo = await doc.embedPng(logoBytes);
   const images = await Promise.all(people.map(async (p) => {
     if (!p.photo) return null;
