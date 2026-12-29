@@ -19,7 +19,10 @@ export default async function Ambassadeurs({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <h1>Ambassadeurs</h1>
+      <div className="row between">
+        <h1>Ambassadeurs</h1>
+        <a className="btn small" href="/admin/ambassadeurs/pdf">Télécharger le PDF</a>
+      </div>
       {supprime && <div className="notice" style={{ marginBottom: 12 }}>{supprime} a été supprimé·e.{code === "off" ? " Son code promo est désactivé sur la boutique." : code === "erreur" ? " ⚠️ Son code promo n'a pas pu être désactivé : fais-le dans Shopify." : ""}</div>}
       <form className="row" style={{ marginBottom: 12 }}>
         <input name="q" defaultValue={q ?? ""} placeholder="Rechercher un nom, un code, un e-mail…" style={{ flex: 1, minWidth: 220 }} />
