@@ -75,7 +75,8 @@ function avatar(page: PDFPage, img: PDFImage | null, name: string, cx: number, c
     appendBezierCurve(cx + k, cy - r, cx + r, cy - k, cx + r, cy),
     closePath(), clip(), endPath(),
   );
-  page.drawImage(img, { x: cx - w / 2, y: cy - h / 2, width: w, height: h });
+  // Portrait : cadrage un peu plus haut que le centre, pour garder les visages.
+  page.drawImage(img, { x: cx - w / 2, y: cy + r - h + (h - 2 * r) * 0.3, width: w, height: h });
   page.pushOperators(popGraphicsState());
 }
 
